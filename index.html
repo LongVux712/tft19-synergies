@@ -429,12 +429,12 @@
   <!-- Main Wrapper -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-4 py-3 space-y-3">
 
-    <!-- Dynamic Match Config Bar: Collab & Sona -->
+    <!-- Dynamic Match Config Bar: Collab, Sona & Akali -->
     <section class="rounded-2xl bg-gradient-to-r from-purple-950/50 via-tft-panel to-amber-950/35 border border-purple-500/35 p-3">
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 flex-wrap">
           <span class="px-2 py-0.5 rounded-md bg-purple-500/25 border border-purple-400/40 text-purple-200 text-[11px] font-extrabold">★ CÀI ĐẶT TRẬN ĐẤU</span>
-          <span class="text-xs text-slate-300">Hệ <strong class="text-purple-300">Collab</strong> (<span id="collab-count">0</span> tướng) &amp; <strong class="text-amber-300">Sona</strong></span>
+          <span class="text-xs text-slate-300">Hệ <strong class="text-purple-300">Collab</strong> (<span id="collab-count">0</span> tướng) • <strong class="text-amber-300">Sona</strong> &amp; <strong class="text-fuchsia-300">Akali</strong></span>
           <span id="collab-preset-badge" class="hidden px-2 py-0.5 rounded-md bg-purple-600/30 border border-purple-400/50 text-purple-100 text-[10px] font-bold"></span>
         </div>
         <button id="btn-toggle-collab-bar" type="button" onclick="toggleSection('collab-bar-body', 'btn-toggle-collab-bar')"
@@ -445,7 +445,7 @@
 
       <div id="collab-bar-body" class="mt-3 grid grid-cols-1 lg:grid-cols-12 gap-3">
         <!-- Collab Picker -->
-        <div class="lg:col-span-8 space-y-2">
+        <div class="lg:col-span-7 space-y-2">
           <div class="flex flex-wrap items-center gap-2">
             <div class="relative flex-1 min-w-[200px]">
               <input id="collab-search" type="text" autocomplete="off" placeholder="Gõ 1–2 tướng Collab thấy trong trận (vd: elise ahri) để chọn cả bộ..."
@@ -471,21 +471,36 @@
           <div id="collab-variation-suggest" class="hidden flex-wrap items-center gap-1.5 pt-0.5"></div>
         </div>
 
-        <!-- Sona Band Selector -->
-        <div class="lg:col-span-4 rounded-xl bg-slate-950/60 border border-amber-500/30 p-2.5 flex flex-col justify-center gap-1.5">
-          <label for="sona-band-select" class="text-xs font-bold text-amber-300 flex items-center justify-between">
-            <span>🎵 Ban Nhạc của Sona (7v)</span>
-            <span class="text-[10px] font-medium text-slate-400">1 Build = 1 Tộc</span>
-          </label>
-          <select id="sona-band-select" onchange="setSonaBand(this.value)"
-            class="w-full bg-slate-900 border border-amber-500/40 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-amber-400">
-            <option value="AUTO">✨ Tự động chọn ban nhạc đẹp nhất (Auto)</option>
-            <option value="Heartsteel">Heartsteel (Cố định)</option>
-            <option value="Ionic Spark">Ionic Spark (Cố định)</option>
-            <option value="K/DA">K/DA (Cố định)</option>
-            <option value="Pentakill">Pentakill (Cố định)</option>
-            <option value="True Damage">True Damage (Cố định)</option>
-          </select>
+        <!-- Sona & Akali Band Selectors -->
+        <div class="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div class="rounded-xl bg-slate-950/60 border border-amber-500/30 p-2.5 flex flex-col justify-center gap-1.5">
+            <label for="sona-band-select" class="text-xs font-bold text-amber-300 flex items-center justify-between gap-1">
+              <span>🎵 Ban Nhạc Sona (7v)</span>
+              <span class="text-[10px] font-medium text-slate-400 shrink-0">1 Tộc</span>
+            </label>
+            <select id="sona-band-select" onchange="setSonaBand(this.value)"
+              class="w-full bg-slate-900 border border-amber-500/40 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-amber-400">
+              <option value="AUTO">✨ Tự động chọn ban nhạc đẹp nhất (Auto)</option>
+              <option value="Heartsteel">Heartsteel (Cố định)</option>
+              <option value="Ionic Spark">Ionic Spark (Cố định)</option>
+              <option value="K/DA">K/DA (Cố định)</option>
+              <option value="Pentakill">Pentakill (Cố định)</option>
+              <option value="True Damage">True Damage (Cố định)</option>
+            </select>
+          </div>
+
+          <div class="rounded-xl bg-slate-950/60 border border-fuchsia-500/35 p-2.5 flex flex-col justify-center gap-1.5">
+            <label for="akali-band-select" class="text-xs font-bold text-fuchsia-300 flex items-center justify-between gap-1">
+              <span>🎸 Ban Nhạc Akali (5v)</span>
+              <span class="text-[10px] font-medium text-slate-400 shrink-0">K/DA · TD</span>
+            </label>
+            <select id="akali-band-select" onchange="setAkaliBand(this.value)"
+              class="w-full bg-slate-900 border border-fuchsia-500/45 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-fuchsia-400">
+              <option value="AUTO">✨ Tự động chọn ban nhạc đẹp nhất (Auto)</option>
+              <option value="K/DA">K/DA (Cố định)</option>
+              <option value="True Damage">True Damage (Cố định)</option>
+            </select>
+          </div>
         </div>
       </div>
     </section>
@@ -1158,6 +1173,9 @@
     const CHAMPIONS_SORTED = [...CHAMPIONS].sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name, 'vi'));
     const SONA_ID = CHAMP_BY_NAME.get('Sona').id;
     const AMUMU_ID = CHAMP_BY_NAME.get('Amumu').id;
+    const AKALI_BANDS = ['K/DA', 'True Damage'];
+    const AKALI_KDA_ID = CHAMP_BY_NAME.get('Akali (K/DA)').id;
+    const AKALI_TD_ID = CHAMP_BY_NAME.get('Akali (True Damage)').id;
 
     // 40 Bộ biến thể Collab cố định của TFT Mùa 19 (Sona luôn đi kèm cố định khi mở khóa)
     const RAW_COLLAB_VARIATIONS = [
@@ -1648,6 +1666,7 @@
     const state = {
       collabIds: new Set(),
       sonaBand: 'AUTO',
+      akaliBand: 'AUTO',
       roleOverrides: {},
       dmgTypeOverrides: {},
       kdaStars: {},
@@ -2239,6 +2258,13 @@
           state.sonaBand = savedSona;
           const sel = document.getElementById('sona-band-select');
           if (sel) sel.value = savedSona;
+        }
+
+        const savedAkali = localStorage.getItem('tft19_akali_band');
+        if (savedAkali && (savedAkali === 'AUTO' || AKALI_BANDS.includes(savedAkali))) {
+          state.akaliBand = savedAkali;
+          const akSel = document.getElementById('akali-band-select');
+          if (akSel) akSel.value = savedAkali;
         }
 
         const rawRolesV2 = localStorage.getItem('tft19_role_overrides_v2');
@@ -5609,6 +5635,13 @@
         return obj;
       });
 
+      const effectiveExcludeIds = new Set(state.excludeIds);
+      if (state.akaliBand === 'K/DA' && !state.includeIds.has(AKALI_TD_ID)) {
+        effectiveExcludeIds.add(AKALI_TD_ID);
+      } else if (state.akaliBand === 'True Damage' && !state.includeIds.has(AKALI_KDA_ID)) {
+        effectiveExcludeIds.add(AKALI_KDA_ID);
+      }
+
       const compiledMeta = getCompiledMetaPayload();
       const payload = {
         champions: serializedChamps,
@@ -5621,7 +5654,7 @@
         traitBreakpoints: TRAIT_BREAKPOINTS,
         uniqueTraits: UNIQUE_TRAITS,
         includeIds: [...state.includeIds],
-        excludeIds: [...state.excludeIds],
+        excludeIds: [...effectiveExcludeIds],
         mustTraits: { ...state.mustTraits },
         emblems: { ...state.emblems },
         allowedCosts: [...state.allowedCosts],
@@ -5699,6 +5732,51 @@
       renderBuilderIfVisible();
       scheduleAutoSolve(180);
       showToast(val === 'AUTO' ? 'Sona: Tự động chọn ban nhạc đẹp nhất' : `Sona cố định: ${val}`, 'info');
+    }
+
+    function isAkaliVariantAllowed(champId) {
+      if (state.akaliBand === 'K/DA' && champId === AKALI_TD_ID) return false;
+      if (state.akaliBand === 'True Damage' && champId === AKALI_KDA_ID) return false;
+      return true;
+    }
+
+    function setAkaliBand(val) {
+      const next = (val === 'K/DA' || val === 'True Damage') ? val : 'AUTO';
+      state.akaliBand = next;
+      const sel = document.getElementById('akali-band-select');
+      if (sel && sel.value !== next) sel.value = next;
+      try { localStorage.setItem('tft19_akali_band', next); } catch (e) {}
+
+      // Nếu đang ghim hoặc đang xếp dạng Akali kia trên bàn cờ -> tự động chuyển sang dạng Akali mới chọn!
+      const swapPair = next === 'K/DA'
+        ? [AKALI_TD_ID, AKALI_KDA_ID]
+        : (next === 'True Damage' ? [AKALI_KDA_ID, AKALI_TD_ID] : null);
+      if (swapPair) {
+        const [fromId, toId] = swapPair;
+        if (state.includeIds.has(fromId)) {
+          state.includeIds.delete(fromId);
+          state.excludeIds.delete(toId);
+          state.includeIds.add(toId);
+        }
+        if (state.builderIds.has(fromId)) {
+          const oldPos = state.builderPos.get(fromId);
+          state.builderIds.delete(fromId);
+          state.builderPos.delete(fromId);
+          state.builderIds.add(toId);
+          if (oldPos) state.builderPos.set(toId, oldPos);
+          if (state.builderSelectedId === fromId) state.builderSelectedId = toId;
+        }
+      }
+
+      renderFilterChampChips();
+      renderBuilderIfVisible();
+      scheduleAutoSolve(150);
+      showToast(
+        next === 'AUTO'
+          ? 'Akali: Tự động chọn ban nhạc đẹp nhất (K/DA hoặc True Damage)'
+          : `Akali cố định: ${next} (chỉ dùng Akali ${next})`,
+        'info'
+      );
     }
 
     function parseCollabSearchTokens(rawQuery) {
@@ -5971,7 +6049,7 @@
       if (!q) { dd.classList.add('hidden'); return; }
 
       const matches = CHAMPIONS.filter(c => {
-        if (mode === 'include' && state.includeIds.has(c.id)) return false;
+        if (mode === 'include' && (state.includeIds.has(c.id) || !isAkaliVariantAllowed(c.id))) return false;
         if (mode === 'exclude' && state.excludeIds.has(c.id)) return false;
         if (c.normName.includes(q)) return true;
         const effTraits = getEffectiveTraits(c);
@@ -6017,6 +6095,17 @@
               state.includeIds.delete(existingId);
             }
           }
+        }
+        if (id === AKALI_KDA_ID && state.akaliBand === 'True Damage') {
+          state.akaliBand = 'K/DA';
+          const akSel = document.getElementById('akali-band-select');
+          if (akSel) akSel.value = 'K/DA';
+          try { localStorage.setItem('tft19_akali_band', 'K/DA'); } catch (e) {}
+        } else if (id === AKALI_TD_ID && state.akaliBand === 'K/DA') {
+          state.akaliBand = 'True Damage';
+          const akSel = document.getElementById('akali-band-select');
+          if (akSel) akSel.value = 'True Damage';
+          try { localStorage.setItem('tft19_akali_band', 'True Damage'); } catch (e) {}
         }
         state.excludeIds.delete(id);
         state.includeIds.add(id);
@@ -7124,6 +7213,7 @@
       const q = normalizeStr((document.getElementById('builder-search')?.value || '').trim());
 
       const list = CHAMPIONS_SORTED.filter(c => {
+        if (!state.builderIds.has(c.id) && !isAkaliVariantAllowed(c.id)) return false;
         if (state.builderCostFilter > 0 && c.cost !== state.builderCostFilter) return false;
         if (state.builderRoleFilter !== 'all' && getChampRole(c) !== state.builderRoleFilter) return false;
         if (q) {
@@ -7405,7 +7495,7 @@
           ids.map(id => CHAMP_BY_ID.get(id)?.exclusiveGroup).filter(Boolean)
         );
         const candidates = CHAMPIONS
-          .filter(c => !state.builderIds.has(c.id) && !(c.exclusiveGroup && usedGroups.has(c.exclusiveGroup)))
+          .filter(c => !state.builderIds.has(c.id) && isAkaliVariantAllowed(c.id) && !(c.exclusiveGroup && usedGroups.has(c.exclusiveGroup)))
           .map(c => {
             const nextIds = [...ids, c.id];
             const nextLevel = getBuilderTargetLevel(builderSlots + c.slots);
