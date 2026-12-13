@@ -1,0 +1,44 @@
+name: Auto Update TFT Set 19 Meta
+
+on:
+  schedule:
+    # Tự động chạy mỗi 12 giờ (00:00 và 12:00 UTC) — 100% miễn phí trên GitHub public repo
+    - cron: '0 */12 * * *'
+  workflow_dispatch:
+  push:
+    paths:
+      - 'meta.json'
+
+permissions:
+  contents: write
+
+jobs:
+  update-meta:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Update meta.json & meta-data.js
+        env:
+          RIOT_API_KEY: ${{ secrets.RIOT_API_KEY }}
+          RIOT_PLATFORM: ${{ vars.RIOT_PLATFORM || 'kr' }}
+          RIOT_REGION: ${{ vars.RIOT_REGION || 'asia' }}
+        run: python scripts/update_meta.py
+
+      - name: Commit & push if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add meta.json meta-data.js
+          if git diff --cached --quiet; then
+            echo "No meta changes to commit."
+          else
+            git commit -m "chore(meta): auto-update TFT Set 19 meta"
+            git push
+          fi
