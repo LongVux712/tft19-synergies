@@ -430,6 +430,7 @@
         <div class="flex items-center gap-2 flex-wrap">
           <span class="px-2 py-0.5 rounded-md bg-purple-500/25 border border-purple-400/40 text-purple-200 text-[11px] font-extrabold">★ CÀI ĐẶT TRẬN ĐẤU</span>
           <span class="text-xs text-slate-300">Hệ <strong class="text-purple-300">Collab</strong> (<span id="collab-count">0</span> tướng) &amp; <strong class="text-amber-300">Sona</strong></span>
+          <span id="collab-preset-badge" class="hidden px-2 py-0.5 rounded-md bg-purple-600/30 border border-purple-400/50 text-purple-100 text-[10px] font-bold"></span>
         </div>
         <button id="btn-toggle-collab-bar" type="button" onclick="toggleSection('collab-bar-body', 'btn-toggle-collab-bar')"
           class="px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-[11px] font-semibold text-slate-300 transition">
@@ -441,20 +442,28 @@
         <!-- Collab Picker -->
         <div class="lg:col-span-8 space-y-2">
           <div class="flex flex-wrap items-center gap-2">
-            <div class="relative flex-1 min-w-[180px]">
-              <input id="collab-search" type="text" autocomplete="off" placeholder="Nhập tên tướng thêm vào Collab trận này..."
-                oninput="renderCollabDropdown()" onfocus="renderCollabDropdown()"
+            <div class="relative flex-1 min-w-[200px]">
+              <input id="collab-search" type="text" autocomplete="off" placeholder="Gõ 1–2 tướng Collab thấy trong trận (vd: elise ahri) để chọn cả bộ..."
+                oninput="renderCollabDropdown(false)" onfocus="renderCollabDropdown(false)" onkeydown="onCollabSearchKeydown(event)"
                 class="w-full bg-slate-950/90 border border-purple-500/40 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-400" />
-              <div id="collab-dropdown" class="hidden absolute left-0 right-0 top-full mt-1 max-h-52 overflow-y-auto rounded-xl bg-slate-900 border border-tft-border shadow-2xl z-30"></div>
+              <div id="collab-dropdown" class="hidden absolute left-0 right-0 top-full mt-1 max-h-72 overflow-y-auto rounded-xl bg-slate-900 border border-tft-border shadow-2xl z-30"></div>
             </div>
-            <button type="button" onclick="randomizeCollab()" class="px-3 py-2 rounded-xl bg-purple-600/25 hover:bg-purple-600/40 border border-purple-500/40 text-purple-200 text-xs font-bold transition">
-              🎲 Random 5
+            <button id="btn-collab-presets" type="button" onclick="toggleCollabPresetsList()"
+              class="px-3 py-2 rounded-xl bg-indigo-600/25 hover:bg-indigo-600/40 border border-indigo-400/45 text-indigo-200 text-xs font-bold transition"
+              title="Xem toàn bộ 40 bộ biến thể Collab cố định của Mùa 19">
+              📋 40 Bộ
+            </button>
+            <button type="button" onclick="randomizeCollab()"
+              class="px-3 py-2 rounded-xl bg-purple-600/25 hover:bg-purple-600/40 border border-purple-500/40 text-purple-200 text-xs font-bold transition"
+              title="Chọn ngẫu nhiên 1 trong 40 bộ Collab cố định">
+              🎲 Random Bộ
             </button>
             <button type="button" onclick="clearCollab()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-semibold transition">
               Xóa
             </button>
           </div>
           <div id="collab-chips" class="flex flex-wrap gap-1.5 min-h-[28px] items-center"></div>
+          <div id="collab-variation-suggest" class="hidden flex-wrap items-center gap-1.5 pt-0.5"></div>
         </div>
 
         <!-- Sona Band Selector -->
@@ -1082,10 +1091,12 @@
 
     const CHAMPIONS = RAW_CHAMPIONS.map((c, idx) => {
       const isTank = c.traits.some(tr => TANK_TRAIT_SET.has(tr)) || EXTRA_TANK_NAMES.has(c.name);
+      const normName = normalizeStr(c.name);
       return {
         id: idx + 1,
         name: c.name,
-        normName: normalizeStr(c.name),
+        normName,
+        compactName: normName.replace(/[^a-z0-9]/g, ''),
         cost: c.cost,
         slots: c.slots || 1,
         traits: c.traits,
@@ -1100,6 +1111,81 @@
     const CHAMPIONS_SORTED = [...CHAMPIONS].sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name, 'vi'));
     const SONA_ID = CHAMP_BY_NAME.get('Sona').id;
     const AMUMU_ID = CHAMP_BY_NAME.get('Amumu').id;
+
+    // 40 Bộ biến thể Collab cố định của TFT Mùa 19 (Sona luôn đi kèm cố định khi mở khóa)
+    const RAW_COLLAB_VARIATIONS = [
+      ['Taric', 'Camille', 'Ezreal', 'Senna', 'Tibbers', 'Dr. Mundo'],
+      ['Gnar', 'Camille', 'Nasus', 'Yuumi', 'Shyvana'],
+      ['Kennen', 'Sett', 'Karthus', 'Bard', 'Evelynn', 'Twisted Fate'],
+      ['Lillia', 'Karthus', 'Camille', 'Braum', 'Aurora'],
+      ['Taric', 'Kayn', 'Renata Glasc', 'Bard', 'Shyvana'],
+      ['Gnar', 'Kennen', 'Gragas', 'Amumu', 'Aurora'],
+      ['Kayn', 'Varus', 'Karthus', 'Illaoi', 'Tibbers', 'Graves'],
+      ['Elise', 'Kayn', 'Karthus', 'Malzahar', 'Jhin'],
+      ['Sett', 'Yunara', 'Qiyana', 'Braum', 'Xayah'],
+      ['Kennen', 'Gnar', 'Ezreal', 'Renata Glasc', 'Evelynn', 'Locke'],
+      ['Kayn', 'Yunara', 'Nasus', 'Senna', 'Evelynn', 'Nunu & Willump'],
+      ['Gnar', 'Yunara', 'Gragas', 'Qiyana', 'Syndra', 'Vladimir'],
+      ['Varus', 'Zoe', 'Nasus', 'Bard', 'Draven'],
+      ['Elise', 'Gnar', 'Gragas', 'Qiyana', 'Ezreal', 'Jinx'],
+      ['Katarina', 'Lux', 'Renekton', "K'Sante", 'Evelynn', 'Rell'],
+      ['Lillia', 'Illaoi', 'Renata Glasc', 'Briar', 'Mel'],
+      ['Katarina', 'Zoe', 'Gragas', 'Malzahar', 'Garen'],
+      ['Lillia', 'Sett', 'Renata Glasc', 'Draven', 'Jinx', 'Vi'],
+      ['Lillia', 'Ezreal', 'Renekton', 'Malzahar', 'Jinx', 'Zeri'],
+      ['Katarina', 'Yunara', 'Renekton', 'Draven', 'Ahri'],
+      ['Katarina', 'Taric', 'Karthus', 'Galio', 'Xayah'],
+      ['Sett', 'Zoe', 'Renata Glasc', 'Senna', 'Tibbers', 'Rell'],
+      ['Yunara', 'Zoe', 'Illaoi', "K'Sante", 'Jhin'],
+      ['Varus', 'Lux', 'Renekton', 'Braum', 'Garen'],
+      ['Sett', 'Gragas', 'Karthus', 'Briar', 'Yuumi'],
+      ['Lillia', 'Lux', 'Qiyana', 'Bard', 'Yorick'],
+      ['Elise', 'Gragas', 'Renata Glasc', 'Draven', 'Graves'],
+      ['Gnar', 'Taric', 'Illaoi', 'Malzahar', 'Ahri'],
+      ['Katarina', 'Varus', 'Illaoi', 'Senna', 'Tibbers', 'Twisted Fate'],
+      ['Elise', 'Zoe', 'Nasus', 'Braum', 'Yone'],
+      ['Taric', 'Varus', 'Qiyana', 'Briar', 'Vayne', 'Miss Fortune'],
+      ['Lillia', 'Yunara', 'Ezreal', 'Galio', 'Garen'],
+      ['Gnar', 'Gragas', 'Renekton', "K'Sante", 'Mel'],
+      ['Kennen', 'Karthus', 'Renekton', 'Draven', 'Yone'],
+      ['Sett', 'Varus', 'Nasus', 'Malzahar', 'Aurora'],
+      ['Kennen', 'Zoe', 'Lux', 'Galio', 'Evelynn', 'Dr. Mundo'],
+      ['Katarina', 'Lillia', 'Karthus', 'Syndra', 'Jinx', 'Nunu & Willump'],
+      ['Kayn', 'Renata Glasc', 'Renekton', 'Braum', 'Evelynn', 'Dr. Mundo'],
+      ['Zoe', 'Camille', 'Illaoi', 'Bard', 'Xayah'],
+      ['Elise', 'Karthus', 'Qiyana', "K'Sante", 'Ahri']
+    ];
+
+    const COLLAB_SEARCH_ALIASES = {
+      tf: 'twistedfate',
+      mf: 'missfortune',
+      kata: 'katarina',
+      renek: 'renekton',
+      malz: 'malzahar',
+      eve: 'evelynn',
+      mundo: 'drmundo',
+      nunu: 'nunuwillump',
+      renata: 'renataglasc',
+      ksante: 'ksante',
+      wukong: 'ngokhong'
+    };
+
+    const COLLAB_VARIATIONS = RAW_COLLAB_VARIATIONS.map((names, idx) => {
+      const champs = names
+        .map(n => CHAMP_BY_NAME.get(n))
+        .filter(Boolean)
+        .sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name, 'vi'));
+      const ids = champs.map(c => c.id);
+      return {
+        id: idx + 1,
+        names: champs.map(c => c.name),
+        champs,
+        ids,
+        idSet: new Set(ids),
+        compactNames: champs.map(c => c.compactName)
+      };
+    });
+    const COLLAB_VARIATION_BY_ID = new Map(COLLAB_VARIATIONS.map(v => [v.id, v]));
     const HEX_ROWS = 4;
     const HEX_COLS = 7;
     const HEX_COST_COLORS = {
@@ -4719,6 +4805,99 @@
       showToast(val === 'AUTO' ? 'Sona: Tự động chọn ban nhạc đẹp nhất' : `Sona cố định: ${val}`, 'info');
     }
 
+    function parseCollabSearchTokens(rawQuery) {
+      return String(rawQuery || '')
+        .split(/[\s,+/;]+/)
+        .map(t => normalizeStr(t).replace(/[^a-z0-9]/g, ''))
+        .filter(Boolean)
+        .map(t => COLLAB_SEARCH_ALIASES[t] || t);
+    }
+
+    function getActiveCollabVariation() {
+      if (state.collabIds.size < 5) return null;
+      for (const v of COLLAB_VARIATIONS) {
+        if (v.ids.length !== state.collabIds.size) continue;
+        let allMatch = true;
+        for (const id of v.ids) {
+          if (!state.collabIds.has(id)) { allMatch = false; break; }
+        }
+        if (allMatch) return v;
+      }
+      return null;
+    }
+
+    function findMatchingCollabVariations(rawQuery, includePartialSelected = false) {
+      const tokens = parseCollabSearchTokens(rawQuery);
+      const activeVar = getActiveCollabVariation();
+      const partialSelected = (includePartialSelected && !activeVar && state.collabIds.size > 0)
+        ? [...state.collabIds]
+        : [];
+
+      const matched = COLLAB_VARIATIONS.filter(v => {
+        if (partialSelected.length > 0 && !partialSelected.every(id => v.idSet.has(id))) {
+          return false;
+        }
+        if (tokens.length === 0) return true;
+        return tokens.every(tok => v.compactNames.some(cn => cn.includes(tok)));
+      });
+
+      // Nếu người dùng đang chọn dở 1-4 tướng mà gõ tìm, ưu tiên đẩy các bộ khớp thêm tướng đã chọn lên đầu
+      if (!includePartialSelected && !activeVar && state.collabIds.size > 0) {
+        const curIds = [...state.collabIds];
+        matched.sort((a, b) => {
+          const scoreA = curIds.reduce((acc, id) => acc + (a.idSet.has(id) ? 1 : 0), 0);
+          const scoreB = curIds.reduce((acc, id) => acc + (b.idSet.has(id) ? 1 : 0), 0);
+          return scoreB - scoreA || a.id - b.id;
+        });
+      }
+      return matched;
+    }
+
+    function applyCollabVariation(varId, showFeedback = true) {
+      const v = COLLAB_VARIATION_BY_ID.get(Number(varId));
+      if (!v) return;
+      state.collabIds = new Set(v.ids);
+      const input = document.getElementById('collab-search');
+      if (input) input.value = '';
+      document.getElementById('collab-dropdown')?.classList.add('hidden');
+      saveCollabState();
+      renderCollabChips();
+      reevaluateResults(true);
+      renderBuilderIfVisible();
+      scheduleAutoSolve(200);
+      if (showFeedback) {
+        showToast(`★ Đã chọn Bộ Collab #${v.id} (${v.ids.length} tướng): ${v.names.join(', ')}`, 'success');
+      }
+    }
+
+    function toggleCollabPresetsList() {
+      const dd = document.getElementById('collab-dropdown');
+      const input = document.getElementById('collab-search');
+      if (!dd) return;
+      const isOpen = !dd.classList.contains('hidden') && dd.dataset.mode === 'all';
+      if (isOpen) {
+        dd.classList.add('hidden');
+        return;
+      }
+      if (input) input.value = '';
+      renderCollabDropdown(true);
+    }
+
+    function onCollabSearchKeydown(event) {
+      if (event.key !== 'Enter') return;
+      const input = document.getElementById('collab-search');
+      const raw = input ? input.value.trim() : '';
+      if (!raw) return;
+      const matchedVars = findMatchingCollabVariations(raw, false);
+      if (matchedVars.length === 1) {
+        event.preventDefault();
+        applyCollabVariation(matchedVars[0].id, true);
+      } else if (matchedVars.length > 1 && parseCollabSearchTokens(raw).length >= 2) {
+        event.preventDefault();
+        applyCollabVariation(matchedVars[0].id, true);
+      }
+    }
+
     function toggleCollab(id) {
       const c = CHAMP_BY_ID.get(id);
       if (!c || id === SONA_ID) return;
@@ -4737,19 +4916,12 @@
     }
 
     function randomizeCollab() {
-      state.collabIds.clear();
-      const candidates = CHAMPIONS.filter(c => c.id !== SONA_ID && c.cost <= 5);
-      for (let i = 0; i < 5 && candidates.length > 0; i++) {
-        const idx = Math.floor(Math.random() * candidates.length);
-        state.collabIds.add(candidates[idx].id);
-        candidates.splice(idx, 1);
-      }
-      saveCollabState();
-      renderCollabChips();
-      reevaluateResults(true);
-      renderBuilderIfVisible();
-      scheduleAutoSolve(200);
-      showToast('Đã random 5 tướng hệ Collab!', 'success');
+      const cur = getActiveCollabVariation();
+      const pool = cur ? COLLAB_VARIATIONS.filter(v => v.id !== cur.id) : COLLAB_VARIATIONS;
+      const picked = pool[Math.floor(Math.random() * pool.length)];
+      if (!picked) return;
+      applyCollabVariation(picked.id, false);
+      showToast(`🎲 Đã random Bộ Collab #${picked.id} (${picked.ids.length} tướng): ${picked.names.join(', ')}`, 'success');
     }
 
     function clearCollab() {
@@ -4762,17 +4934,62 @@
       showToast('Đã xóa danh sách tướng Collab.', 'info');
     }
 
-    function renderCollabDropdown() {
+    function renderCollabDropdown(showAll = false) {
       const input = document.getElementById('collab-search');
       const dd = document.getElementById('collab-dropdown');
-      const q = normalizeStr(input.value.trim());
-      if (!q) { dd.classList.add('hidden'); return; }
+      const raw = input ? input.value.trim() : '';
+      const tokens = parseCollabSearchTokens(raw);
+      if (!showAll && tokens.length === 0) {
+        dd.classList.add('hidden');
+        dd.dataset.mode = '';
+        return;
+      }
 
-      const matches = CHAMPIONS.filter(c => c.id !== SONA_ID && !state.collabIds.has(c.id) && c.normName.includes(q)).slice(0, 12);
-      if (matches.length === 0) {
-        dd.innerHTML = `<div class="p-2.5 text-xs text-slate-400">Không tìm thấy tướng phù hợp.</div>`;
+      dd.dataset.mode = showAll ? 'all' : 'search';
+      const activeVar = getActiveCollabVariation();
+      const matchedVars = findMatchingCollabVariations(raw, false);
+      const showVars = showAll ? matchedVars : matchedVars.slice(0, 12);
+
+      // Chỉ gợi ý thêm lẻ 1 tướng khi người dùng đang gõ 1 cụm từ (vẫn giữ linh hoạt nếu cần chỉnh tay)
+      const compactSingle = tokens.length === 1 ? tokens[0] : '';
+      const singleMatches = (!showAll && compactSingle)
+        ? CHAMPIONS.filter(c => c.id !== SONA_ID && !state.collabIds.has(c.id) && (c.compactName.includes(compactSingle) || c.normName.includes(normalizeStr(raw)))).slice(0, 6)
+        : [];
+
+      let html = '';
+      if (showVars.length > 0) {
+        const headerText = showAll
+          ? `★ Toàn bộ ${COLLAB_VARIATIONS.length} bộ Collab cố định Set 19 (bấm chọn 1 click)`
+          : `★ Bộ Collab cố định khớp (${matchedVars.length}/${COLLAB_VARIATIONS.length})${matchedVars.length === 1 ? ' • nhấn Enter để chọn ngay' : ''}`;
+        html += `<div class="sticky top-0 z-10 px-3 py-1.5 bg-purple-950/95 border-b border-purple-500/30 text-[10px] font-extrabold text-purple-200 uppercase tracking-wide">${headerText}</div>`;
+        html += showVars.map(v => {
+          const isAct = activeVar && activeVar.id === v.id;
+          return `
+            <button type="button" onclick="applyCollabVariation(${v.id}, true)"
+              class="w-full px-3 py-2 text-left hover:bg-purple-950/60 border-b border-slate-800/80 last:border-0 transition ${isAct ? 'bg-purple-900/40' : ''}">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="text-[11px] font-extrabold ${isAct ? 'text-amber-300' : 'text-purple-200'}">★ Bộ #${v.id}${isAct ? ' (Đang chọn)' : ''}</span>
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-purple-500/25 border border-purple-400/40 text-purple-200">${v.ids.length} tướng</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-1">
+                ${v.champs.map(c => {
+                  const isHit = tokens.some(tok => c.compactName.includes(tok)) || (!activeVar && state.collabIds.has(c.id));
+                  return `<span class="inline-flex items-center gap-1 pl-0.5 pr-1.5 py-0.5 rounded-md text-[10px] font-semibold border ${isHit ? 'bg-amber-500/20 border-amber-400/60 text-amber-100' : 'bg-slate-800/90 border-slate-700/80 text-slate-200'}">
+                    ${renderChampAvatar(c, 'w-4 h-4', 'rounded', 'border', 'text-[7px]')}
+                    <span>${c.name}</span>
+                  </span>`;
+                }).join('')}
+              </div>
+            </button>
+          `;
+        }).join('');
       } else {
-        dd.innerHTML = matches.map(c => `
+        html += `<div class="px-3 py-2.5 text-xs text-slate-400 border-b border-slate-800">Không có bộ Collab cố định nào chứa đủ <strong class="text-slate-200">${escapeHtml(raw)}</strong>.</div>`;
+      }
+
+      if (singleMatches.length > 0) {
+        html += `<div class="px-3 py-1 bg-slate-950/90 border-b border-slate-800 text-[10px] font-bold text-slate-400 uppercase">+ Hoặc thêm lẻ 1 tướng thủ công</div>`;
+        html += singleMatches.map(c => `
           <button type="button" onclick="toggleCollab(${c.id}); document.getElementById('collab-search').value=''; document.getElementById('collab-dropdown').classList.add('hidden');"
             class="w-full px-3 py-1.5 text-left text-xs hover:bg-slate-800 flex items-center justify-between gap-2 border-b border-slate-800/70 last:border-0">
             <div class="flex items-center gap-2 min-w-0">
@@ -4783,15 +5000,34 @@
           </button>
         `).join('');
       }
+
+      dd.innerHTML = html;
       dd.classList.remove('hidden');
     }
 
     function renderCollabChips() {
       const box = document.getElementById('collab-chips');
       const countEl = document.getElementById('collab-count');
+      const badgeEl = document.getElementById('collab-preset-badge');
+      const sugEl = document.getElementById('collab-variation-suggest');
       countEl.textContent = state.collabIds.size;
+
+      const activeVar = getActiveCollabVariation();
+      if (badgeEl) {
+        if (activeVar) {
+          badgeEl.textContent = `★ Bộ #${activeVar.id}`;
+          badgeEl.className = 'px-2 py-0.5 rounded-md bg-purple-600/30 border border-purple-400/50 text-purple-100 text-[10px] font-bold';
+        } else if (state.collabIds.size > 0) {
+          badgeEl.textContent = 'Tùy chỉnh';
+          badgeEl.className = 'px-2 py-0.5 rounded-md bg-slate-800 border border-slate-600 text-slate-300 text-[10px] font-bold';
+        } else {
+          badgeEl.className = 'hidden';
+        }
+      }
+
       if (state.collabIds.size === 0) {
-        box.innerHTML = `<span class="text-[11px] text-slate-400 italic">Chưa chọn tướng Collab trận này (mặc định chỉ có Sona).</span>`;
+        box.innerHTML = `<span class="text-[11px] text-slate-400 italic">Chưa chọn bộ Collab trận này (mặc định chỉ có Sona) — gõ 1–2 tướng hoặc bấm <strong>📋 40 Bộ</strong>.</span>`;
+        if (sugEl) { sugEl.innerHTML = ''; sugEl.classList.add('hidden'); sugEl.classList.remove('flex'); }
         return;
       }
       const champs = [...state.collabIds].map(id => CHAMP_BY_ID.get(id)).sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name, 'vi'));
@@ -4802,6 +5038,34 @@
           <button type="button" onclick="toggleCollab(${c.id})" class="text-purple-300 hover:text-white ml-0.5">✕</button>
         </span>
       `).join('');
+
+      // Nếu mới chọn dở 1–4 tướng lẻ, tự gợi ý ngay các bộ Collab cố định chứa đủ các tướng đó để bấm 1-click hoàn tất!
+      if (sugEl) {
+        if (!activeVar && state.collabIds.size >= 1 && state.collabIds.size <= 4) {
+          const candidates = findMatchingCollabVariations('', true);
+          if (candidates.length > 0) {
+            const shown = candidates.slice(0, 4);
+            sugEl.innerHTML = `<span class="text-[10px] font-bold text-amber-300">⚡ Hoàn tất nhanh bộ Collab (${candidates.length} khớp):</span>` +
+              shown.map(v => `
+                <button type="button" onclick="applyCollabVariation(${v.id}, true)"
+                  class="px-2 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/30 border border-amber-400/45 text-[10px] font-semibold text-amber-100 transition">
+                  ★ #${v.id}: ${v.names.join(' · ')}
+                </button>
+              `).join('') +
+              (candidates.length > 4 ? `<button type="button" onclick="toggleCollabPresetsList()" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300 font-semibold">+${candidates.length - 4} bộ khác</button>` : '');
+            sugEl.classList.remove('hidden');
+            sugEl.classList.add('flex');
+          } else {
+            sugEl.innerHTML = '';
+            sugEl.classList.add('hidden');
+            sugEl.classList.remove('flex');
+          }
+        } else {
+          sugEl.innerHTML = '';
+          sugEl.classList.add('hidden');
+          sugEl.classList.remove('flex');
+        }
+      }
     }
 
     function renderChampPicker(mode) {
@@ -6236,7 +6500,7 @@
 
     // Đóng dropdown khi click ra ngoài & đóng Popover bằng phím Escape
     document.addEventListener('click', (e) => {
-      if (!e.target.closest('#collab-search') && !e.target.closest('#collab-dropdown')) {
+      if (!e.target.closest('#collab-search') && !e.target.closest('#collab-dropdown') && !e.target.closest('#btn-collab-presets')) {
         document.getElementById('collab-dropdown')?.classList.add('hidden');
       }
       if (!e.target.closest('#include-search') && !e.target.closest('#include-dropdown')) {
