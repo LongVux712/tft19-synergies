@@ -138,18 +138,20 @@
     }
 
     /* =====================================================================
-       BÀN CỜ LỤC GIÁC 4x7 CHUẨN HÌNH HỌC HONEYCOMB (CONTAINER QUERY CQW)
+       BÀN CỜ LỤC GIÁC 4x7 CHUẨN HÌNH HỌC HONEYCOMB (CONTAINER QUERY CQW
+       + FALLBACK RESIZEOBSERVER CHO TRÌNH DUYỆT CŨ)
        Khoảng hở vuông góc trên CẢ 6 CẠNH của mọi ô đều đồng nhất tuyệt đối
        ===================================================================== */
     .hex-board-stage {
       width: 100%;
       container-type: inline-size;
       user-select: none;
+      --hex-stage-w: 100cqw;
     }
     .hex-board-canvas {
       --hex-gutter: 18px;
       --hex-gap: 4px;
-      --hex-w: calc((100cqw - var(--hex-gutter) - 6.5 * var(--hex-gap)) / 7.5);
+      --hex-w: calc((var(--hex-stage-w) - var(--hex-gutter) - 6.5 * var(--hex-gap)) / 7.5);
       --hex-h: calc(var(--hex-w) * 1.154700538);
       --hex-dx: calc(var(--hex-w) + var(--hex-gap));
       --hex-dy: calc(var(--hex-dx) * 0.866025404);
@@ -181,6 +183,16 @@
       top: calc(var(--row) * var(--hex-dy));
       width: var(--hex-w);
       height: var(--hex-h);
+      z-index: 1;
+    }
+    .hex-cell:hover {
+      z-index: 15;
+    }
+    .hex-cell.is-selected-cell {
+      z-index: 20;
+    }
+    .hex-cell.is-dragover-cell {
+      z-index: 25;
     }
     .hex-shape {
       position: absolute;
@@ -191,17 +203,14 @@
     }
     .hex-shape:hover {
       filter: brightness(1.22);
-      z-index: 4;
     }
     .hex-shape.is-selected {
       background-color: #fbbf24 !important;
       transform: scale(1.05);
-      z-index: 6;
     }
     .hex-shape.is-dragover {
       background-color: #10b981 !important;
       transform: scale(1.06);
-      z-index: 7;
     }
     /* Viền đều chính xác 2px trên cả 6 cạnh (đỉnh trên/dưới nhân 2/sqrt(3) = 2.31px) */
     .hex-inner {
@@ -256,18 +265,22 @@
       top: 7%;
       left: 50%;
       transform: translateX(-50%);
+      max-width: 88%;
       z-index: 8;
       pointer-events: none;
       white-space: nowrap;
+      overflow: hidden;
     }
     .hex-badge-role {
       position: absolute;
       bottom: 3%;
       left: 50%;
       transform: translateX(-50%);
+      max-width: 90%;
       z-index: 8;
       pointer-events: none;
       white-space: nowrap;
+      overflow: hidden;
     }
   </style>
 </head>
@@ -289,6 +302,7 @@
               <span id="pop-cost-badge" class="text-[11px] font-extrabold px-1.5 py-0.5 rounded"></span>
               <h3 id="pop-name" class="text-base font-extrabold text-white truncate"></h3>
               <span id="pop-role-badge" class="text-[10px] font-bold px-1.5 py-0.5 rounded"></span>
+              <span id="pop-dmgtype-badge" class="text-[10px] font-bold px-1.5 py-0.5 rounded"></span>
             </div>
             <div id="pop-traits" class="flex flex-wrap gap-1 mt-1.5"></div>
           </div>
@@ -314,6 +328,9 @@
         </button>
         <button id="pop-btn-role" type="button" class="col-span-2 px-3 py-2.5 rounded-xl bg-cyan-600/20 hover:bg-cyan-600/35 border border-cyan-500/40 text-cyan-200 text-xs font-semibold transition">
           🔄 Đổi vai trò (Tank ↔ Sát thương)
+        </button>
+        <button id="pop-btn-dmgtype" type="button" class="col-span-2 px-3 py-2.5 rounded-xl bg-violet-600/20 hover:bg-violet-600/35 border border-violet-500/40 text-violet-200 text-xs font-semibold transition">
+          ⚡ Đổi hệ sát thương (Vật lý ↔ Phép thuật)
         </button>
         <button id="pop-btn-kda-star" type="button" class="hidden col-span-2 px-3 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 text-amber-200 text-xs font-semibold transition">
           ⭐ Đổi cấp sao K/DA
@@ -348,7 +365,7 @@
             class="flex-1 bg-slate-950 border border-tft-border rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
           <button type="button" onclick="saveAndSyncMetaUrl()" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold transition shrink-0">🔄 Lưu &amp; Tải</button>
         </div>
-        <p class="text-[10px] text-slate-400">Khi mở trên máy tính qua <code>file://</code>, app tự nạp <code>meta-data.js</code> cùng thư mục. Khi có link <code>meta.json</code> online, app tự đồng bộ mỗi lần mở.</p>
+        <p class="text-[10px] text-slate-400">Khi mở trên máy tính qua <code>file://</code>, app tự nạp <code>meta-data.js</code> cùng thư mục và đồng bộ ngầm với repo GitHub. Khi có link <code>meta.json</code> online, app tự đồng bộ mỗi lần mở.</p>
       </div>
 
       <div class="space-y-1.5 pt-2 border-t border-tft-border/70">
@@ -373,7 +390,7 @@
             TFT Mùa 19 <span class="text-tft-gold">Perfect Synergies</span>
           </h1>
           <div class="flex items-center gap-2 flex-wrap">
-            <p class="text-[11px] text-slate-400">Nhạc Hội Muôn Màu • 100% Tròn Hệ • 93 Tướng</p>
+            <p class="text-[11px] text-slate-400">Nhạc Hội Muôn Màu • 100% Tròn Hệ • 93 Tướng (94 biến thể)</p>
             <span id="asset-status-badge" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800/90 text-slate-400 font-medium">🖼️ Đang tải ảnh...</span>
           </div>
         </div>
@@ -538,6 +555,15 @@
                 <option value="exact:3">Đúng 3 Dmg (=3)</option>
                 <option value="exact:4">Đúng 4 Dmg (=4)</option>
                 <option value="exact:5">Đúng 5 Dmg (=5)</option>
+              </select>
+            </div>
+            <div class="col-span-2 pt-1 border-t border-tft-border/60">
+              <label for="filter-dmg-profile" class="block text-xs font-bold text-fuchsia-300 mb-1">⚡ Hướng Sát Thương Carry (AD / AP)</label>
+              <select id="filter-dmg-profile" onchange="scheduleAutoSolve(120)" class="w-full bg-slate-900 border border-tft-border rounded-lg px-2 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-fuchsia-500">
+                <option value="any">Tất cả (Vật lý / Phép thuật / Hỗn hợp)</option>
+                <option value="ad">🗡️ Sát thương vật lý (Carry AD)</option>
+                <option value="ap">🔮 Phép thuật (Carry AP)</option>
+                <option value="hybrid">⚡ Hỗn hợp (Carry AD + AP)</option>
               </select>
             </div>
           </div>
@@ -735,6 +761,7 @@
                 <span>⬡</span> Bàn Cờ 4×7 TFT
               </h2>
               <div id="builder-summary" class="text-xs text-slate-400 mt-0.5">0 ô • 0 vàng • 🛡️ 0 Tank / ⚔️ 0 Dmg</div>
+              <div id="builder-dmg-profile" class="hidden mt-1 flex flex-wrap items-center gap-1.5 text-[11px]"></div>
             </div>
             <div class="flex items-center gap-1.5 flex-wrap">
               <button type="button" onclick="autoPositionBuilder()" class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/30 border border-amber-500/35 text-xs font-semibold text-amber-200 transition">✨ Tự xếp</button>
@@ -795,7 +822,7 @@
       <!-- Right: Champion Pool -->
       <div class="lg:col-span-5 min-w-0 rounded-2xl bg-tft-panel border border-tft-border p-3 space-y-2.5">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-extrabold text-white">📦 Kho Tướng (94)</span>
+          <span class="text-xs font-extrabold text-white">📦 Kho Tướng (94 biến thể)</span>
           <span class="text-[11px] text-slate-400">Kéo thả lên bàn hoặc click</span>
         </div>
         <div class="flex flex-wrap items-center gap-2">
@@ -872,6 +899,13 @@
     const REGULAR_TRAITS = [...Object.keys(ORIGINS), ...Object.keys(CLASSES)].sort((a, b) => a.localeCompare(b, 'vi'));
     const EMBLEM_TRAITS = REGULAR_TRAITS.filter(t => t !== 'Collab');
     const SONA_BANDS = ['Heartsteel', 'Ionic Spark', 'K/DA', 'Pentakill', 'True Damage'];
+    const SONA_SHORT_BAND = {
+      'Heartsteel': 'Heart',
+      'Ionic Spark': 'Ionic',
+      'K/DA': 'K/DA',
+      'Pentakill': 'Penta',
+      'True Damage': 'TD'
+    };
     const KDA_BREAKPOINTS = ORIGINS['K/DA'];
     const ALL_COSTS = [1, 2, 3, 4, 5, 7];
     const ALL_TRAIT_NAMES = [...Object.keys(ORIGINS), ...Object.keys(CLASSES), ...UNIQUE_TRAITS];
@@ -992,6 +1026,43 @@
       { name: 'Sona', cost: 7, traits: ['Nhà Sản Xuất', 'Collab'] }
     ];
 
+    // Phân loại sát thương mặc định theo TFT Mùa 19 (Patch 19.1c): AD (Vật lý) vs AP (Phép thuật)
+    const AD_CHAMP_NAMES = new Set([
+      // 1v
+      'Gnar', 'Kayn', 'Varus', 'Yunara', 'Olaf', 'Sett',
+      // 2v
+      'Ashe', 'Camille', 'Ezreal', 'Lucian', 'Qiyana', 'Samira', 'Tristana', 'Nasus', 'Renekton',
+      // 3v
+      'Briar', 'Draven', "Kai'Sa", 'Senna', 'Viego', 'Braum', "K'Sante",
+      // 4v
+      'Graves', 'Jhin', 'Jinx', 'Vayne', 'Xayah', 'Yasuo', 'Yone', 'Garen', 'Ngộ Không', 'Shyvana', 'Yorick',
+      // 5v
+      'Akali (K/DA)', 'Aphelios', 'Lee Sin', 'Miss Fortune', 'Pyke', 'Zeri', 'Vi',
+      // 7v
+      'Smeech', 'Baron Nashor'
+    ]);
+
+    const DMG_PROFILE_META = {
+      ad: {
+        label: 'Sát thương vật lý',
+        shortLabel: 'Vật lý (AD)',
+        icon: '🗡️',
+        badgeClass: 'bg-orange-500/20 border-orange-400/50 text-orange-200'
+      },
+      ap: {
+        label: 'Phép thuật',
+        shortLabel: 'Phép thuật (AP)',
+        icon: '🔮',
+        badgeClass: 'bg-violet-500/20 border-violet-400/50 text-violet-200'
+      },
+      hybrid: {
+        label: 'Hỗn hợp',
+        shortLabel: 'Hỗn hợp (AD+AP)',
+        icon: '⚡',
+        badgeClass: 'bg-fuchsia-500/20 border-fuchsia-400/50 text-fuchsia-200'
+      }
+    };
+
     const CHAMPIONS = RAW_CHAMPIONS.map((c, idx) => {
       const isTank = c.traits.some(tr => TANK_TRAIT_SET.has(tr)) || EXTRA_TANK_NAMES.has(c.name);
       return {
@@ -1002,7 +1073,8 @@
         slots: c.slots || 1,
         traits: c.traits,
         exclusiveGroup: c.exclusiveGroup || '',
-        defaultRole: isTank ? 'tank' : 'dmg'
+        defaultRole: isTank ? 'tank' : 'dmg',
+        defaultDmgType: AD_CHAMP_NAMES.has(c.name) ? 'ad' : 'ap'
       };
     });
 
@@ -1060,9 +1132,9 @@
         tip: 'Cần kích Hyperpop (2+) trong đội hình.'
       },
       'Evelynn': {
-        tier: 'trait', minLevel: 1, reqAnyTrait: [['K/DA', 3], ['Ngoại Đạo', 3]],
+        tier: 'trait', minLevel: 1, reqAnyTrait: [['K/DA', 3], ['Ngoại Đạo', 3]], reqTraitUnitsOnly: true,
         cond: 'Tung 3 tướng K/DA hoặc Ngoại Đạo khác nhau.',
-        tip: 'Cần khung ≥3 tướng K/DA hoặc ≥3 Ngoại Đạo.'
+        tip: 'Cần khung ≥3 tướng K/DA hoặc ≥3 Ngoại Đạo (không tính Ấn).'
       },
       'Tibbers': {
         tier: 'trait', minLevel: 1, reqAnyChamp: ['Annie'],
@@ -1075,9 +1147,9 @@
         tip: 'Mở được từ cấp 7+ khi có chủ lực tuyến sau cầm đồ thủ tạm.'
       },
       'Alune': {
-        tier: 'trait', minLevel: 7, reqAnyTrait: [['Heartsteel', 3], ['Phi Thường', 3]],
+        tier: 'trait', minLevel: 7, reqAnyTrait: [['Heartsteel', 3], ['Phi Thường', 3]], reqTraitUnitsOnly: true,
         cond: 'Cấp 7+: Tung 4 tướng Heartsteel hoặc Phi Thường khác nhau.',
-        tip: 'Không tự kẹp lẻ 1 Heartsteel; cần khung Heartsteel (3+) hoặc Phi Thường (3+).'
+        tip: 'Không tự kẹp lẻ 1 Heartsteel; cần khung Heartsteel (3+) hoặc Phi Thường (3+) (không tính Ấn).'
       },
       'Jinx': {
         tier: 'trait', minLevel: 7, reqAnyTrait: [['Ionic Spark', 3], ['Hitmaker', 2]],
@@ -1085,9 +1157,9 @@
         tip: 'Tự mở khi đánh Ionic Spark (3+) hoặc Hitmaker (2+).'
       },
       'Kayle': {
-        tier: 'trait', minLevel: 7, reqAnyTrait: [['Pentakill', 3], ['Tốc Kích', 3]],
+        tier: 'trait', minLevel: 7, reqAnyTrait: [['Pentakill', 3], ['Tốc Kích', 3]], reqTraitUnitsOnly: true,
         cond: 'Cấp 7+: Tung 4 tướng Pentakill hoặc Tốc Kích khác nhau.',
-        tip: 'Tự mở trong khung Pentakill (3+) hoặc Tốc Kích (3+).'
+        tip: 'Tự mở trong khung Pentakill (3+) hoặc Tốc Kích (3+) (không tính Ấn).'
       },
       'Thresh': {
         tier: 'trait', minLevel: 1, reqAnyTrait: [['Cổ Điển', 2]],
@@ -1110,9 +1182,9 @@
         tip: 'Tự mở trong khung True Damage (3+) hoặc Đồ Tể (4+).'
       },
       'Zac': {
-        tier: 'trait', minLevel: 7, reqAnyTrait: [['Beach Pop', 3], ['Dũng Sĩ', 4]],
+        tier: 'trait', minLevel: 7, reqAnyTrait: [['Beach Pop', 3], ['Dũng Sĩ', 4]], reqTraitUnitsOnly: true,
         cond: 'Cấp 7+: Tung 5 tướng Beach Pop hoặc Dũng Sĩ khác nhau.',
-        tip: 'Tự mở trong khung Beach Pop (3+) hoặc Dũng Sĩ (4+).'
+        tip: 'Tự mở trong khung Beach Pop (3+) hoặc Dũng Sĩ (4+) (không tính Ấn).'
       },
       'Akali (K/DA)': {
         tier: 'hard', minLevel: 1, minKdaStarsNoSelf: 12,
@@ -1145,9 +1217,9 @@
         tip: 'Bắt buộc có Xayah trên sân mới tự mở được Lee Sin.'
       },
       'Mordekaiser': {
-        tier: 'hard', minLevel: 1, reqAnyTrait: [['Pentakill', 5]],
+        tier: 'hard', minLevel: 1, reqAnyTrait: [['Pentakill', 5]], reqTraitUnitsOnly: true,
         cond: 'Đạt 9 cấp sao tướng Pentakill khác nhau.',
-        tip: 'Cần khung dọc Pentakill (5+) mới đủ sao mở Mordekaiser.'
+        tip: 'Cần khung dọc Pentakill (5+) mới đủ sao mở Mordekaiser (không tính Ấn).'
       },
       'Pyke': {
         tier: 'hard', minLevel: 7, hardSpecial: true,
@@ -1210,6 +1282,7 @@
         reqAnyChamp: rule.reqAnyChamp || [],
         reqAnyChampIds,
         reqAnyTrait: rule.reqAnyTrait || [],
+        reqTraitUnitsOnly: !!rule.reqTraitUnitsOnly,
         cond: rule.cond || '',
         tip: rule.tip || ''
       };
@@ -1220,7 +1293,8 @@
         minRegularTraits: compiled.minRegularTraits,
         minKdaStarsNoSelf: compiled.minKdaStarsNoSelf,
         reqAnyChampIds: compiled.reqAnyChampIds,
-        reqAnyTrait: compiled.reqAnyTrait
+        reqAnyTrait: compiled.reqAnyTrait,
+        reqTraitUnitsOnly: compiled.reqTraitUnitsOnly
       };
     }
 
@@ -1270,6 +1344,7 @@
       collabIds: new Set(),
       sonaBand: 'AUTO',
       roleOverrides: {},
+      dmgTypeOverrides: {},
       kdaStars: {},
       kdaMaxHighCost2: true,
       kdaTargetMode: 'realistic',
@@ -1297,6 +1372,8 @@
     };
 
     let dragChampId = null;
+    let lastBuilderEv = null;
+    let hexStageResizeObserver = null;
 
     const RESULTS_CHUNK_SIZE = 20;
     let activeWorker = null;
@@ -1422,11 +1499,16 @@
     }
 
     function isSafeHttpsUrl(url) {
-      return typeof url === 'string' && /^https:\/\/[a-zA-Z0-9._~:/?#[\]@!$&'()*+,;=%-]+$/.test(url);
+      return typeof url === 'string' && /^https:\/\/[a-zA-Z0-9._~:/?#[\]@!$&()*+,;=%-]+$/.test(url);
     }
 
     function escapeAttr(str) {
-      return String(str || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
     }
 
     function escapeHtml(str) {
@@ -1903,6 +1985,18 @@
           if (modeSel) modeSel.value = savedKdaMode;
         }
 
+        const rawDmgTypes = localStorage.getItem('tft19_dmgtype_overrides_v1');
+        if (rawDmgTypes !== null) {
+          const savedDmgTypes = JSON.parse(rawDmgTypes || '{}');
+          if (savedDmgTypes && typeof savedDmgTypes === 'object') {
+            for (const [name, dt] of Object.entries(savedDmgTypes)) {
+              if (CHAMP_BY_NAME.has(name) && (dt === 'ad' || dt === 'ap')) {
+                state.dmgTypeOverrides[name] = dt;
+              }
+            }
+          }
+        }
+
         const savedUnlockMode = localStorage.getItem(UNLOCK_MODE_KEY);
         if (savedUnlockMode === 'smart' || savedUnlockMode === 'no_unlock' || savedUnlockMode === 'all') {
           state.unlockMode = savedUnlockMode;
@@ -1921,6 +2015,10 @@
 
     function saveRoleState() {
       try { localStorage.setItem('tft19_role_overrides_v2', JSON.stringify(state.roleOverrides)); } catch (e) {}
+    }
+
+    function saveDmgTypeState() {
+      try { localStorage.setItem('tft19_dmgtype_overrides_v1', JSON.stringify(state.dmgTypeOverrides)); } catch (e) {}
     }
 
     function saveKdaState() {
@@ -1961,8 +2059,8 @@
     function isAllowedMetaUrl(url) {
       if (typeof url !== 'string') return false;
       const trimmed = url.trim();
-      return /^https:\/\/[a-zA-Z0-9._~:/?#[\]@!$&'()*+,;=%-]+$/.test(trimmed)
-        || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/[a-zA-Z0-9._~:/?#[\]@!$&'()*+,;=%-]*$/.test(trimmed);
+      return /^https:\/\/[a-zA-Z0-9._~:/?#[\]@!$&()*+,;=%-]+$/.test(trimmed)
+        || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/[a-zA-Z0-9._~:/?#[\]@!$&()*+,;=%-]*$/.test(trimmed);
     }
 
     function validateMetaData(raw) {
@@ -2135,7 +2233,7 @@
       return { metaScore, matchedMetaComp };
     }
 
-    function checkSingleUnlockFeasible(champId, teamIdSet, rawTraitCounts, regularActiveCount, targetSlots, kdaTotalStars, kdaEmblemCount, effectiveSonaBand) {
+    function checkSingleUnlockFeasible(champId, teamIdSet, rawTraitCounts, unitTraitCounts, regularActiveCount, targetSlots, effectiveSonaBand) {
       const rule = UNLOCK_BY_ID.get(champId);
       if (!rule) return { ok: true, reason: '' };
 
@@ -2155,27 +2253,31 @@
         }
       }
       if (rule.reqAnyTrait.length > 0) {
-        const hasReqTrait = rule.reqAnyTrait.some(([tr, minCnt]) => (rawTraitCounts[tr] || 0) >= minCnt);
+        const srcCounts = rule.reqTraitUnitsOnly ? unitTraitCounts : rawTraitCounts;
+        const hasReqTrait = rule.reqAnyTrait.some(([tr, minCnt]) => (srcCounts[tr] || 0) >= minCnt);
         if (!hasReqTrait) {
           const reqStr = rule.reqAnyTrait.map(([tr, minCnt]) => `${minCnt} ${tr}`).join(' hoặc ');
-          return { ok: false, reason: `Cần kích ${reqStr}` };
+          return { ok: false, reason: `Cần ${rule.reqTraitUnitsOnly ? 'đủ tướng ' : 'kích '}${reqStr}` };
         }
       }
       if (rule.minKdaStarsNoSelf > 0) {
-        let nonSelfKdaUnits = 0;
+        let nonSelfMaxKdaStars = 0;
         for (const tid of teamIdSet) {
           if (tid === champId) continue;
           const tc = CHAMP_BY_ID.get(tid);
-          if (tc && getEffectiveTraits(tc, effectiveSonaBand).includes('K/DA')) nonSelfKdaUnits++;
+          if (tc && getEffectiveTraits(tc, effectiveSonaBand).includes('K/DA')) {
+            nonSelfMaxKdaStars += getKdaStarBounds(tc).max;
+          }
         }
-        if (nonSelfKdaUnits * 3 + kdaEmblemCount < rule.minKdaStarsNoSelf || kdaTotalStars < 7) {
-          return { ok: false, reason: 'Cần khung dọc K/DA (≥4 tướng K/DA khác nhau đạt 12★)' };
+        // Kiểm tra khả năng đạt 12★ từ các tướng K/DA khác (không bị kẹt bởi mốc sao Thực tế 10★)
+        if (nonSelfMaxKdaStars < rule.minKdaStarsNoSelf) {
+          return { ok: false, reason: `Cần các tướng K/DA khác đạt tổng ≥${rule.minKdaStarsNoSelf}★ (hiện tối đa ${nonSelfMaxKdaStars}★)` };
         }
       }
       return { ok: true, reason: '' };
     }
 
-    function evaluateTeamUnlocks(champIds, rawTraitCounts, regularActiveCount, targetSlots, kdaTotalStars, kdaEmblemCount, effectiveSonaBand, pinnedSet = null) {
+    function evaluateTeamUnlocks(champIds, rawTraitCounts, unitTraitCounts, regularActiveCount, targetSlots, effectiveSonaBand, pinnedSet = null) {
       const teamIdSet = new Set(champIds);
       const unlockDetails = [];
       let unlockFeasible = true;
@@ -2183,7 +2285,7 @@
         const id = champIds[i];
         const rule = UNLOCK_BY_ID.get(id);
         if (!rule) continue;
-        const check = checkSingleUnlockFeasible(id, teamIdSet, rawTraitCounts, regularActiveCount, targetSlots, kdaTotalStars, kdaEmblemCount, effectiveSonaBand);
+        const check = checkSingleUnlockFeasible(id, teamIdSet, rawTraitCounts, unitTraitCounts, regularActiveCount, targetSlots, effectiveSonaBand);
         const isPinned = pinnedSet ? pinnedSet.has(id) : false;
         if (!check.ok && !isPinned) unlockFeasible = false;
         unlockDetails.push({
@@ -2227,14 +2329,19 @@
         return false;
       }
       try {
+        const prevPatch = activeMetaData.patch;
+        const prevUpdated = activeMetaData.updatedAt;
         const res = await fetch(targetUrl, { cache: 'no-cache' });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = await res.json();
         const ok = applyMetaData(json, true);
         if (!ok) throw new Error('JSON thiếu danh sách bài meta hợp lệ');
         updateMetaModalStatus();
+        const changed = activeMetaData.patch !== prevPatch || activeMetaData.updatedAt !== prevUpdated;
         if (!silent) {
           showToast(`🔥 Đã đồng bộ Meta Patch ${activeMetaData.patch} (${activeMetaData.comps.length} bài)!`, 'success');
+          scheduleAutoSolve(120);
+        } else if (changed) {
           scheduleAutoSolve(120);
         }
         return true;
@@ -2277,6 +2384,7 @@
             const nextTime = Date.parse(valid.updatedAt || '') || 0;
             if (nextTime > curTime || valid.patch !== activeMetaData.patch) {
               applyMetaData(valid, false);
+              scheduleAutoSolve(120);
             }
           })
           .catch(() => {});
@@ -2466,6 +2574,8 @@
       if (tankEl) tankEl.value = comp.minTank > 0 ? `min:${comp.minTank}` : 'any';
       const dmgEl = document.getElementById('filter-dmg');
       if (dmgEl) dmgEl.value = comp.minDmg > 0 ? `min:${comp.minDmg}` : 'any';
+      const dmgProfEl = document.getElementById('filter-dmg-profile');
+      if (dmgProfEl) dmgProfEl.value = 'any';
 
       state.sortBy = 'meta_score';
       state.sortDir = 'desc';
@@ -2493,11 +2603,34 @@
       if (tankEl) tankEl.value = 'any';
       const dmgEl = document.getElementById('filter-dmg');
       if (dmgEl) dmgEl.value = 'any';
+      const dmgProfEl = document.getElementById('filter-dmg-profile');
+      if (dmgProfEl) dmgProfEl.value = 'any';
       renderMetaPresetBar();
       renderFilterChampChips();
       renderMustTraitChips();
       scheduleAutoSolve(100);
       showToast('Đã bỏ chọn bài Meta.', 'info');
+    }
+
+    // Chỉ hủy trạng thái Bài Meta đang chọn khi có tướng Core bị gỡ / loại trừ / chặn bậc vàng
+    function invalidateActiveMetaIfNeeded() {
+      if (!state.activeMetaId) return;
+      const activeComp = (activeMetaData.comps || []).find(c => c.id === state.activeMetaId);
+      if (!activeComp) {
+        state.activeMetaId = '';
+        compiledMetaCache = null;
+        renderMetaPresetBar();
+        return;
+      }
+      const coreIntact = activeComp.core.every(name => {
+        const c = CHAMP_BY_NAME.get(name);
+        return c && state.includeIds.has(c.id) && !state.excludeIds.has(c.id) && state.allowedCosts.has(c.cost);
+      });
+      if (!coreIntact) {
+        state.activeMetaId = '';
+        compiledMetaCache = null;
+        renderMetaPresetBar();
+      }
     }
 
     // =========================================================================
@@ -2559,6 +2692,27 @@
       btn.textContent = isHidden ? 'Mở rộng ▼' : 'Thu gọn ▲';
     }
 
+    function syncHexBoardStageWidth() {
+      const stage = document.getElementById('builder-hex-board');
+      if (!stage) return;
+      const supportsCqw = typeof window !== 'undefined' && window.CSS && typeof CSS.supports === 'function' && CSS.supports('width: 1cqw');
+      if (supportsCqw) return;
+      const w = stage.clientWidth;
+      if (w > 0) stage.style.setProperty('--hex-stage-w', `${w}px`);
+    }
+
+    function ensureHexBoardResizeFallback() {
+      const stage = document.getElementById('builder-hex-board');
+      if (!stage) return;
+      const supportsCqw = typeof window !== 'undefined' && window.CSS && typeof CSS.supports === 'function' && CSS.supports('width: 1cqw');
+      if (supportsCqw) return;
+      syncHexBoardStageWidth();
+      if (!hexStageResizeObserver && typeof ResizeObserver === 'function') {
+        hexStageResizeObserver = new ResizeObserver(() => syncHexBoardStageWidth());
+        hexStageResizeObserver.observe(stage);
+      }
+    }
+
     function switchTab(tab) {
       state.activeTab = tab;
       const solverSec = document.getElementById('tab-solver');
@@ -2577,6 +2731,7 @@
         btnBuilder.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition bg-amber-500 text-slate-950 shadow';
         btnSolver.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white';
         renderBuilder();
+        ensureHexBoardResizeFallback();
       }
     }
 
@@ -2587,6 +2742,104 @@
       if (!champ) return 'dmg';
       const ov = state.roleOverrides[champ.name];
       return (ov === 'tank' || ov === 'dmg') ? ov : champ.defaultRole;
+    }
+
+    function getChampDmgType(champ) {
+      if (!champ) return 'ad';
+      const ov = state.dmgTypeOverrides[champ.name];
+      return (ov === 'ad' || ov === 'ap') ? ov : champ.defaultDmgType;
+    }
+
+    function isMetaCarryChamp(champ) {
+      if (!champ) return false;
+      const cw = (activeMetaData && activeMetaData.carryWeights && Object.keys(activeMetaData.carryWeights).length > 0)
+        ? activeMetaData.carryWeights
+        : DEFAULT_META_DATA.carryWeights;
+      return (cw[champ.name] || 0) >= 8;
+    }
+
+    function classifyTeamDamageProfile(champIds) {
+      if (!champIds || champIds.length === 0) {
+        return {
+          profile: '',
+          label: '',
+          icon: '',
+          badgeClass: '',
+          adCarries: [],
+          apCarries: [],
+          adDmgCount: 0,
+          apDmgCount: 0,
+          tooltip: ''
+        };
+      }
+      const allUnits = [];
+      const dmgUnits = [];
+      let adDmgCount = 0;
+      let apDmgCount = 0;
+
+      for (let i = 0; i < champIds.length; i++) {
+        const c = CHAMP_BY_ID.get(champIds[i]);
+        if (!c) continue;
+        allUnits.push(c);
+        if (getChampRole(c) === 'dmg') {
+          dmgUnits.push(c);
+          if (getChampDmgType(c) === 'ad') adDmgCount++;
+          else apDmgCount++;
+        }
+      }
+
+      let carryUnits = [];
+      if (dmgUnits.length > 0) {
+        let maxDmgCost = 0;
+        for (let i = 0; i < dmgUnits.length; i++) {
+          if (dmgUnits[i].cost > maxDmgCost) maxDmgCost = dmgUnits[i].cost;
+        }
+        const costThresh = maxDmgCost >= 4 ? 4 : maxDmgCost;
+        carryUnits = dmgUnits.filter(c => c.cost >= costThresh || isMetaCarryChamp(c));
+        if (carryUnits.length === 0) carryUnits = dmgUnits;
+      } else {
+        let maxAllCost = 0;
+        for (let i = 0; i < allUnits.length; i++) {
+          if (allUnits[i].cost > maxAllCost) maxAllCost = allUnits[i].cost;
+        }
+        const costThresh = maxAllCost >= 4 ? 4 : maxAllCost;
+        carryUnits = allUnits.filter(c => c.cost >= costThresh);
+        if (carryUnits.length === 0) carryUnits = allUnits;
+      }
+
+      carryUnits.sort((a, b) => b.cost - a.cost || a.name.localeCompare(b.name, 'vi'));
+      const adCarries = [];
+      const apCarries = [];
+      for (let i = 0; i < carryUnits.length; i++) {
+        const c = carryUnits[i];
+        if (getChampDmgType(c) === 'ad') adCarries.push(c.name);
+        else apCarries.push(c.name);
+      }
+
+      const profile = (adCarries.length > 0 && apCarries.length > 0)
+        ? 'hybrid'
+        : (adCarries.length > 0 ? 'ad' : 'ap');
+      const meta = DMG_PROFILE_META[profile];
+      const parts = [];
+      if (adCarries.length > 0) parts.push(`Carry Vật lý (AD): ${adCarries.join(', ')}`);
+      if (apCarries.length > 0) parts.push(`Carry Phép thuật (AP): ${apCarries.join(', ')}`);
+
+      return {
+        profile,
+        label: meta.label,
+        icon: meta.icon,
+        badgeClass: meta.badgeClass,
+        adCarries,
+        apCarries,
+        adDmgCount,
+        apDmgCount,
+        tooltip: parts.join(' • ')
+      };
+    }
+
+    function renderDmgProfileBadge(dmgInfo, extraClass = '') {
+      if (!dmgInfo || !dmgInfo.profile) return '';
+      return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-bold ${dmgInfo.badgeClass} ${extraClass}" title="${escapeAttr(dmgInfo.tooltip)}">${dmgInfo.icon} ${escapeHtml(dmgInfo.label)}</span>`;
     }
 
     function getEffectiveTraits(champ, sonaBandOverride = null) {
@@ -2780,6 +3033,7 @@
         ? (overrideSonaBand !== null ? overrideSonaBand : (state.sonaBand !== 'AUTO' ? state.sonaBand : ''))
         : '';
 
+      const unitTraitCounts = {};
       for (const id of champIds) {
         const c = CHAMP_BY_ID.get(id);
         if (!c) continue;
@@ -2789,6 +3043,7 @@
         else dmgCount++;
         for (const tr of getEffectiveTraits(c, effectiveSonaBand)) {
           counts[tr] = (counts[tr] || 0) + 1;
+          unitTraitCounts[tr] = (unitTraitCounts[tr] || 0) + 1;
         }
       }
 
@@ -2854,10 +3109,9 @@
       const unlockInfo = evaluateTeamUnlocks(
         champIds,
         rawTraitCounts,
+        unitTraitCounts,
         regularActiveCount,
         effectiveLevel,
-        kdaTotalStars,
-        emblems['K/DA'] || 0,
         effectiveSonaBand,
         pinnedSet
       );
@@ -2869,6 +3123,7 @@
         tierScore,
         unlockInfo.unlockCount
       );
+      const dmgProfile = classifyTeamDamageProfile(champIds);
 
       return {
         champIds: [...champIds],
@@ -2893,6 +3148,7 @@
         unlockDetails: unlockInfo.unlockDetails,
         metaScore: metaInfo.metaScore,
         matchedMetaComp: metaInfo.matchedMetaComp,
+        dmgProfile,
         counts
       };
     }
@@ -2980,7 +3236,7 @@
       if (state.sortBy === 'unlock_count' && prevSort !== 'unlock_count') {
         state.sortDir = 'asc';
         if (btn) btn.textContent = '↑ Thấp → Cao';
-      } else if (state.sortBy === 'meta_score' && prevSort === 'unlock_count') {
+      } else if (prevSort === 'unlock_count' && state.sortBy !== 'unlock_count') {
         state.sortDir = 'desc';
         if (btn) btn.textContent = '↓ Cao → Thấp';
       }
@@ -3039,6 +3295,7 @@
         sortDir,
         tankReq,
         dmgReq,
+        dmgProfileReq = 'any',
         unlockMode = 'all',
         unlockRulesById = {},
         metaComps = [],
@@ -3173,6 +3430,8 @@
           groupIdx: c.exclusiveGroup ? groupToIdx.get(c.exclusiveGroup) : 0,
           isTank: c.role === 'tank' ? 1 : 0,
           isDmg: c.role === 'dmg' ? 1 : 0,
+          isAd: c.dmgType === 'ad' ? 1 : 0,
+          isMetaCarry: c.isMetaCarry ? 1 : 0,
           isHighCost: c.cost >= 4 ? 1 : 0,
           kdaMin: c.kdaMin,
           kdaMax: c.kdaMax,
@@ -3194,6 +3453,25 @@
         champByIdArr[c.id] = entry;
       }
 
+      // Kiểm tra sớm 0ms nếu tướng bắt buộc đã chứa Carry sai hướng sát thương AD/AP
+      if (dmgProfileReq === 'ad' || dmgProfileReq === 'ap') {
+        const wantAd = dmgProfileReq === 'ad' ? 1 : 0;
+        for (let i = 0; i < includeIds.length; i++) {
+          const ic = champByIdArr[includeIds[i]];
+          if (ic && ic.isDmg && (ic.cost >= 4 || ic.isMetaCarry) && ic.isAd !== wantAd) {
+            return {
+              results: [],
+              totalValidFound: 0,
+              totalNodes: 0,
+              hitTimeLimit: false,
+              hitNodeLimit: false,
+              bbPruned: false,
+              elapsedMs: Math.round(performance.now() - tGlobalStart)
+            };
+          }
+        }
+      }
+
       const allowedCostSet = new Set(allowedCosts);
       const includeSet = new Set(includeIds);
       const excludeSet = new Set(excludeIds);
@@ -3201,7 +3479,6 @@
       const kdaBit = (kdaIdx !== undefined && kdaIdx < 31) ? (1 << kdaIdx) : 0;
       const collabIdx = traitToIdx.get('Collab');
       const collabBit = (collabIdx !== undefined && collabIdx < 31) ? (1 << collabIdx) : 0;
-      const kdaEmblemCnt = emblems['K/DA'] || 0;
 
       // Tiền biên dịch quy tắc mở khóa 32 tướng sang mảng chỉ số O(1)
       const unlockRuleArr = new Array(maxChampId + 1);
@@ -3222,7 +3499,8 @@
           minRegularTraits: rawRule.minRegularTraits || 0,
           minKdaStarsNoSelf: rawRule.minKdaStarsNoSelf || 0,
           reqAnyChampIds: Array.isArray(rawRule.reqAnyChampIds) ? rawRule.reqAnyChampIds : [],
-          reqAnyTraitCompiled: reqTraitsCompiled
+          reqAnyTraitCompiled: reqTraitsCompiled,
+          reqTraitUnitsOnly: !!rawRule.reqTraitUnitsOnly
         };
       }
 
@@ -3255,7 +3533,7 @@
         });
       }
 
-      function checkLeafUnlocks(depth, bandIdx, regularActiveCount, kdaTotalStars) {
+      function checkLeafUnlocks(depth, bandIdx, regularActiveCount) {
         let unlockCount = 0;
         for (let j = 0; j < depth; j++) {
           const id = chosenIds[j];
@@ -3281,20 +3559,25 @@
             let hasReqTrait = false;
             for (let k = 0; k < rule.reqAnyTraitCompiled.length; k++) {
               const reqT = rule.reqAnyTraitCompiled[k];
-              if (counts[reqT.trIdx] >= reqT.minCnt) { hasReqTrait = true; break; }
+              const actualCnt = rule.reqTraitUnitsOnly
+                ? (counts[reqT.trIdx] - emblemCountByTrait[reqT.trIdx])
+                : counts[reqT.trIdx];
+              if (actualCnt >= reqT.minCnt) { hasReqTrait = true; break; }
             }
             if (!hasReqTrait) return -1;
           }
 
           if (rule.minKdaStarsNoSelf > 0) {
-            let nonSelfKda = 0;
+            let nonSelfMaxKdaStars = 0;
             for (let k = 0; k < depth; k++) {
               const tid = chosenIds[k];
               if (tid === id) continue;
               const mask = tid === sonaId ? sonaRegMaskByBand[bandIdx] : champRegMask[tid];
-              if ((mask & kdaBit) !== 0) nonSelfKda++;
+              if ((mask & kdaBit) !== 0) {
+                nonSelfMaxKdaStars += champByIdArr[tid].kdaMax;
+              }
             }
-            if (nonSelfKda * 3 + kdaEmblemCnt < rule.minKdaStarsNoSelf || kdaTotalStars < 7) return -1;
+            if (nonSelfMaxKdaStars < rule.minKdaStarsNoSelf) return -1;
           }
         }
         return unlockCount;
@@ -3338,12 +3621,14 @@
       }
 
       const emblemCompiled = [];
+      const emblemCountByTrait = new Int8Array(numTraits);
       let totalEmblemCount = 0;
       for (const [tr, cnt] of Object.entries(emblems)) {
         if (cnt > 0) {
           const trIdx = traitToIdx.get(tr);
           if (trIdx !== undefined) {
             emblemCompiled.push({ trIdx, bit: trIdx < 31 ? (1 << trIdx) : 0, cnt });
+            emblemCountByTrait[trIdx] += cnt;
             totalEmblemCount += cnt;
           }
         }
@@ -3376,6 +3661,43 @@
         if (dmgReq.mode === 'min' && curDmg < dmgReq.num) return false;
         if (dmgReq.mode === 'exact' && curDmg !== dmgReq.num) return false;
         return true;
+      }
+
+      function getLeafDmgProfile(depth) {
+        let maxDmgCost = 0;
+        for (let j = 0; j < depth; j++) {
+          const c = champByIdArr[chosenIds[j]];
+          if (c.isDmg && c.cost > maxDmgCost) maxDmgCost = c.cost;
+        }
+        let hasAd = 0;
+        let hasAp = 0;
+        if (maxDmgCost > 0) {
+          const costThresh = maxDmgCost >= 4 ? 4 : maxDmgCost;
+          for (let j = 0; j < depth; j++) {
+            const c = champByIdArr[chosenIds[j]];
+            if (!c.isDmg) continue;
+            if (c.cost >= costThresh || c.isMetaCarry) {
+              if (c.isAd) hasAd = 1;
+              else hasAp = 1;
+            }
+          }
+        } else {
+          let maxAllCost = 0;
+          for (let j = 0; j < depth; j++) {
+            const c = champByIdArr[chosenIds[j]];
+            if (c.cost > maxAllCost) maxAllCost = c.cost;
+          }
+          const costThresh = maxAllCost >= 4 ? 4 : maxAllCost;
+          for (let j = 0; j < depth; j++) {
+            const c = champByIdArr[chosenIds[j]];
+            if (c.cost >= costThresh) {
+              if (c.isAd) hasAd = 1;
+              else hasAp = 1;
+            }
+          }
+        }
+        if (hasAd && hasAp) return 'hybrid';
+        return hasAd ? 'ad' : 'ap';
       }
 
       function compareTeams(a, b) {
@@ -3540,6 +3862,10 @@
           const c = champByIdArr[champions[i].id];
           if (includeSet.has(c.id) || excludeSet.has(c.id)) continue;
           if (!allowedCostSet.has(c.cost)) continue;
+
+          // Cắt sớm Carry sai hướng sát thương AD/AP (chắc chắn được tính là Carry vì cost >= 4 hoặc isMetaCarry)
+          if (dmgProfileReq === 'ad' && c.isDmg && !c.isAd && (c.cost >= 4 || c.isMetaCarry)) continue;
+          if (dmgProfileReq === 'ap' && c.isDmg && c.isAd && (c.cost >= 4 || c.isMetaCarry)) continue;
 
           // Cắt sớm tướng mở khóa không thể tự thỏa mãn trước khi vào DFS
           const uRule = unlockRuleArr[c.id];
@@ -3787,6 +4113,7 @@
 
           if (remSlots === 0) {
             if (!checkRolesFinal(curTank, curDmg)) return;
+            if (dmgProfileReq !== 'any' && getLeafDmgProfile(depth) !== dmgProfileReq) return;
 
             for (let tr = 0; tr < numRegular; tr++) {
               if (tr === kdaIdx) continue;
@@ -3824,7 +4151,7 @@
 
             if (!checkEmblemHolders(chosenIds, depth, bandIdx)) return;
 
-            const unlockCount = checkLeafUnlocks(depth, bandIdx, regularActiveCount, kdaTotalStars);
+            const unlockCount = checkLeafUnlocks(depth, bandIdx, regularActiveCount);
             if (unlockCount < 0) return;
 
             const metaScore = computeLeafMetaScore(depth, curTank, curDmg, totalActiveCount, tierScore, unlockCount);
@@ -4139,6 +4466,7 @@
       const targetSlots = parseInt(document.getElementById('filter-slots').value, 10);
       const tankReq = parseRoleConstraint(document.getElementById('filter-tank').value);
       const dmgReq = parseRoleConstraint(document.getElementById('filter-dmg').value);
+      const dmgProfileReq = document.getElementById('filter-dmg-profile')?.value || 'any';
 
       let startSlots = 0;
       for (const id of state.includeIds) {
@@ -4184,6 +4512,28 @@
         renderResults(false);
         return;
       }
+
+      // Kiểm tra sớm 0ms nếu tướng bắt buộc đã khóa hướng sát thương Carry ngược chiều lọc AD/AP
+      if (dmgProfileReq === 'ad' || dmgProfileReq === 'ap') {
+        const conflictCarry = [...state.includeIds]
+          .map(id => CHAMP_BY_ID.get(id))
+          .find(c => c && getChampRole(c) === 'dmg' && (c.cost >= 4 || isMetaCarryChamp(c)) && getChampDmgType(c) !== dmgProfileReq);
+        if (conflictCarry) {
+          setSolverRunningUI(false);
+          state.results = [];
+          state.resultsStale = false;
+          state.lastSearchComplete = true;
+          document.getElementById('stale-banner')?.classList.add('hidden');
+          const needLabel = dmgProfileReq === 'ad' ? 'thuần Vật lý (AD)' : 'thuần Phép thuật (AP)';
+          const haveLabel = getChampDmgType(conflictCarry) === 'ad' ? 'AD' : 'AP';
+          const msg = `Tướng bắt buộc ${conflictCarry.name} là Carry ${haveLabel}, xung đột với bộ lọc ${needLabel}.`;
+          showToast(msg, 'error');
+          statusEl.innerHTML = `<span class="text-rose-400">Lỗi bộ lọc AD/AP: ${escapeHtml(msg)}</span>`;
+          renderResults(false);
+          return;
+        }
+      }
+
       const activeEmblemEntries = Object.entries(state.emblems).filter(([, cnt]) => cnt > 0);
       const totalEmblems = activeEmblemEntries.reduce((acc, [, cnt]) => acc + cnt, 0);
       const impossibleTrait = activeEmblemEntries.find(([, cnt]) => cnt > maxChamps);
@@ -4211,6 +4561,8 @@
           slots: c.slots,
           exclusiveGroup: c.exclusiveGroup || '',
           role: getChampRole(c),
+          dmgType: getChampDmgType(c),
+          isMetaCarry: isMetaCarryChamp(c),
           kdaMin: kdaB.min,
           kdaMax: kdaB.max,
           kdaBase,
@@ -4244,6 +4596,7 @@
         sortDir: state.sortDir,
         tankReq,
         dmgReq,
+        dmgProfileReq,
         unlockMode: state.unlockMode,
         unlockRulesById: UNLOCK_RULES_SERIALIZED,
         metaComps: compiledMeta.metaComps,
@@ -4290,7 +4643,8 @@
             showToast('Có lỗi khi tính toán trong Worker!', 'error');
           }
         };
-        worker.onerror = () => {
+        worker.onerror = (err) => {
+          console.warn('[TFT Solver] Worker lỗi, chuyển sang chế độ đồng bộ:', err?.message || err);
           if (myRunId !== currentSolveRunId) return;
           runSyncFallback();
         };
@@ -4367,7 +4721,7 @@
         dd.innerHTML = `<div class="p-2.5 text-xs text-slate-400">Không tìm thấy tướng phù hợp.</div>`;
       } else {
         dd.innerHTML = matches.map(c => `
-          <button type="button" onmousedown="toggleCollab(${c.id}); document.getElementById('collab-search').value=''; document.getElementById('collab-dropdown').classList.add('hidden');"
+          <button type="button" onclick="toggleCollab(${c.id}); document.getElementById('collab-search').value=''; document.getElementById('collab-dropdown').classList.add('hidden');"
             class="w-full px-3 py-1.5 text-left text-xs hover:bg-slate-800 flex items-center justify-between gap-2 border-b border-slate-800/70 last:border-0">
             <div class="flex items-center gap-2 min-w-0">
               ${renderChampAvatar(c, 'w-6 h-6', 'rounded-md', 'border', 'text-[9px]')}
@@ -4424,7 +4778,7 @@
             </span>
           `).join('<span class="text-slate-600 mx-0.5">•</span>');
           return `
-            <button type="button" onmousedown="addFilterChamp('${mode}', ${c.id}); document.getElementById('${mode}-search').value=''; document.getElementById('${mode}-dropdown').classList.add('hidden');"
+            <button type="button" onclick="addFilterChamp('${mode}', ${c.id}); document.getElementById('${mode}-search').value=''; document.getElementById('${mode}-dropdown').classList.add('hidden');"
               class="w-full px-2.5 py-1.5 text-left text-xs hover:bg-slate-800 flex items-center justify-between gap-2 border-b border-slate-800/70 last:border-0">
               <div class="flex items-center gap-2 min-w-0">
                 ${renderChampAvatar(c, 'w-7 h-7', 'rounded-lg', 'border', 'text-[9px]')}
@@ -4458,6 +4812,7 @@
         state.includeIds.delete(id);
         state.excludeIds.add(id);
       }
+      invalidateActiveMetaIfNeeded();
       renderFilterChampChips();
       scheduleAutoSolve(180);
     }
@@ -4465,6 +4820,7 @@
     function removeFilterChamp(mode, id) {
       if (mode === 'include') state.includeIds.delete(id);
       else state.excludeIds.delete(id);
+      invalidateActiveMetaIfNeeded();
       renderFilterChampChips();
       scheduleAutoSolve(180);
     }
@@ -4532,7 +4888,7 @@
         <span class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-amber-500/20 border border-amber-500/45 text-amber-200 text-xs font-semibold">
           ${renderTraitIcon(tr, 'w-3.5 h-3.5')}
           <span>${bp}${tr === 'K/DA' ? '★' : ''} ${tr}</span>
-          <button type="button" onclick="removeMustTrait('${tr}')" class="text-amber-300 hover:text-white ml-0.5">✕</button>
+          <button type="button" data-val="${escapeAttr(tr)}" onclick="removeMustTrait(this.dataset.val)" class="text-amber-300 hover:text-white ml-0.5">✕</button>
         </span>
       `).join('');
     }
@@ -4563,7 +4919,7 @@
         <span class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-sky-500/20 border border-sky-500/45 text-sky-200 text-xs font-semibold">
           ${renderTraitIcon(tr, 'w-3.5 h-3.5')}
           <span>+${cnt} Ấn ${tr}</span>
-          <button type="button" onclick="removeEmblem('${tr}')" class="text-sky-300 hover:text-white ml-0.5">✕</button>
+          <button type="button" data-val="${escapeAttr(tr)}" onclick="removeEmblem(this.dataset.val)" class="text-sky-300 hover:text-white ml-0.5">✕</button>
         </span>
       `).join('');
     }
@@ -4578,6 +4934,7 @@
       } else {
         state.allowedCosts.add(cost);
       }
+      invalidateActiveMetaIfNeeded();
       renderCostFilterButtons();
       scheduleAutoSolve(200);
     }
@@ -4676,6 +5033,20 @@
       showToast(`Đã đổi ${c.name} sang ${next === 'tank' ? '🛡️ Tank' : '⚔️ Sát thương'}`, 'info');
     }
 
+    function toggleChampDmgType(id) {
+      const c = CHAMP_BY_ID.get(id);
+      if (!c) return;
+      const cur = getChampDmgType(c);
+      const next = cur === 'ad' ? 'ap' : 'ad';
+      if (next === c.defaultDmgType) delete state.dmgTypeOverrides[c.name];
+      else state.dmgTypeOverrides[c.name] = next;
+      saveDmgTypeState();
+      reevaluateResults(true);
+      renderBuilderIfVisible();
+      scheduleAutoSolve(200);
+      showToast(`Đã đổi ${c.name} sang ${next === 'ad' ? '🗡️ Sát thương vật lý (AD)' : '🔮 Phép thuật (AP)'}`, 'info');
+    }
+
     function resetAllFilters() {
       state.activeMetaId = '';
       compiledMetaCache = null;
@@ -4687,6 +5058,8 @@
       document.getElementById('filter-slots').value = '8';
       document.getElementById('filter-tank').value = 'any';
       document.getElementById('filter-dmg').value = 'any';
+      const dmgProfEl = document.getElementById('filter-dmg-profile');
+      if (dmgProfEl) dmgProfEl.value = 'any';
       renderMetaPresetBar();
       renderFilterChampChips();
       renderMustTraitChips();
@@ -4705,6 +5078,7 @@
         const isCollab = state.collabIds.has(c.id) || c.id === SONA_ID;
         const isSona = c.id === SONA_ID;
         const role = getChampRole(c);
+        const dmgType = getChampDmgType(c);
         const kdaStar = team.kdaStarsMap ? team.kdaStarsMap[c.id] : 0;
         const effTraits = getEffectiveTraits(c, isSona ? team.sonaBand : '');
         const uInfo = unlockDetailMap.get(c.id);
@@ -4718,7 +5092,7 @@
               ${renderChampAvatar(c, 'w-full h-full', 'rounded-xl', 'border-2', 'text-sm')}
               ${unlockBadge}
               <span class="cost-badge-${c.cost} absolute -top-1 -right-1 text-[9px] font-extrabold px-1 py-0.5 rounded-md shadow leading-none">${c.cost}v</span>
-              <span class="absolute -bottom-1 -left-1 text-[9px] px-1 py-0.5 rounded-md shadow leading-none font-bold ${role === 'tank' ? 'bg-cyan-950/95 border border-cyan-400/60 text-cyan-200' : 'bg-orange-950/95 border border-orange-400/60 text-orange-200'}">${role === 'tank' ? '🛡️' : '⚔️'}</span>
+              <span class="absolute -bottom-1 -left-1 text-[8px] px-1 py-0.5 rounded-md shadow leading-none font-extrabold ${role === 'tank' ? 'bg-cyan-950/95 border border-cyan-400/60 text-cyan-200' : (dmgType === 'ad' ? 'bg-orange-950/95 border border-orange-400/65 text-orange-200' : 'bg-violet-950/95 border border-violet-400/65 text-violet-200')}" title="${role === 'tank' ? 'Tank' : (dmgType === 'ad' ? 'Sát thương vật lý (AD)' : 'Phép thuật (AP)')}">${role === 'tank' ? '🛡️' : (dmgType === 'ad' ? 'AD' : 'AP')}</span>
               ${kdaStar ? `<span class="absolute -top-1.5 left-1/2 -translate-x-1/2 px-1 rounded bg-slate-950/90 border border-amber-400/70 text-amber-300 text-[9px] font-black leading-tight tracking-tighter shadow">${'★'.repeat(kdaStar)}</span>` : ''}
               ${isCollab ? `<span class="absolute -bottom-1 -right-1 px-1 py-0.5 rounded-md bg-purple-600/95 text-white text-[8px] font-black leading-none shadow" title="Collab">★</span>` : ''}
               ${c.slots > 1 ? `<span class="absolute bottom-0.5 left-1/2 -translate-x-1/2 px-1 rounded bg-rose-600/95 text-white text-[8px] font-extrabold leading-tight shadow">${c.slots} ô</span>` : ''}
@@ -4770,6 +5144,7 @@
               <span class="px-2 py-0.5 rounded-md ${isPerfect ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-rose-500/20 text-rose-300 border border-rose-500/40'} font-bold">
                 ${isPerfect ? '✦ PERFECT' : (!team.emblemFeasible ? '⚠️ THIẾU TƯỚNG CẦM ẤN' : `${team.wastedCount} DƯ`)}
               </span>
+              ${renderDmgProfileBadge(team.dmgProfile)}
               ${metaBadgeHtml}
               ${metaScoreBadge}
               ${unlockCountBadge}
@@ -4855,7 +5230,7 @@
             <div class="text-3xl">🤔</div>
             <h3 class="text-sm font-bold text-white">Không tìm thấy đội hình Hoàn Hảo (0 dư) khớp bộ lọc</h3>
             <p class="text-xs text-slate-400 max-w-md mx-auto">
-              Hãy thử đổi cấp độ, nới bớt ràng buộc Tank/Dmg, kiểm tra lại Ấn tộc/hệ hoặc mở thêm mức giá vàng cho phép.
+              Hãy thử đổi cấp độ, nới bớt ràng buộc Tank/Dmg/AD-AP, kiểm tra lại Ấn tộc/hệ hoặc mở thêm mức giá vàng cho phép.
             </p>
           </div>
         `;
@@ -4890,7 +5265,8 @@
         return (id === SONA_ID && team.sonaBand) ? `${c.name} (${team.sonaBand}${kStar})` : `${c.name}${kStar}`;
       }).join(', ');
       const traits = [...team.activeRegular, ...team.activeUnique].map(t => `${t.count}${t.trait === 'K/DA' ? '★' : ''} ${t.trait}`).join(' • ');
-      copyTextToClipboard(`Đội hình TFT 19 (${team.totalSlots} ô - ${team.totalCost}v | 🛡️${team.tankCount} Tank, ⚔️${team.dmgCount} Dmg): ${names}\nTộc/Hệ: ${traits}${formatEmblemsCopyLine()}`);
+      const dmgLabel = team.dmgProfile && team.dmgProfile.label ? ` | ${team.dmgProfile.icon} ${team.dmgProfile.label}` : '';
+      copyTextToClipboard(`Đội hình TFT 19 (${team.totalSlots} ô - ${team.totalCost}v | 🛡️${team.tankCount} Tank, ⚔️${team.dmgCount} Dmg${dmgLabel}): ${names}\nTộc/Hệ: ${traits}${formatEmblemsCopyLine()}`);
     }
 
     function loadResultToBuilder(idx) {
@@ -4914,6 +5290,7 @@
       activePopoverChampId = id;
 
       const role = getChampRole(c);
+      const dmgType = getChampDmgType(c);
       document.getElementById('pop-avatar').innerHTML = renderChampAvatar(c, 'w-14 h-14', 'rounded-xl', 'border-2', 'text-base');
       document.getElementById('pop-name').textContent = c.name;
       const costBadge = document.getElementById('pop-cost-badge');
@@ -4923,6 +5300,12 @@
       const roleBadge = document.getElementById('pop-role-badge');
       roleBadge.textContent = role === 'tank' ? '🛡️ Tank' : '⚔️ Dmg';
       roleBadge.className = `text-[10px] font-bold px-1.5 py-0.5 rounded ${role === 'tank' ? 'bg-cyan-500/25 text-cyan-200' : 'bg-orange-500/25 text-orange-200'}`;
+
+      const dmgTypeBadge = document.getElementById('pop-dmgtype-badge');
+      if (dmgTypeBadge) {
+        dmgTypeBadge.textContent = dmgType === 'ad' ? '🗡️ Vật lý (AD)' : '🔮 Phép thuật (AP)';
+        dmgTypeBadge.className = `text-[10px] font-bold px-1.5 py-0.5 rounded ${dmgType === 'ad' ? 'bg-orange-500/25 text-orange-200' : 'bg-violet-500/25 text-violet-200'}`;
+      }
 
       document.getElementById('pop-traits').innerHTML = getEffectiveTraits(c).map(tr => `
         <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-slate-800/90 border border-slate-700 text-[11px] font-semibold text-slate-200">
@@ -4981,6 +5364,17 @@
         closeChampPopover();
       };
 
+      const dmgTypeBtn = document.getElementById('pop-btn-dmgtype');
+      if (dmgTypeBtn) {
+        dmgTypeBtn.textContent = dmgType === 'ad'
+          ? '⚡ Đổi sang 🔮 Phép thuật (AP)'
+          : '⚡ Đổi sang 🗡️ Sát thương vật lý (AD)';
+        dmgTypeBtn.onclick = () => {
+          toggleChampDmgType(id);
+          openChampPopover(id);
+        };
+      }
+
       const kdaStarBtn = document.getElementById('pop-btn-kda-star');
       if (c.traits.includes('K/DA') || c.id === SONA_ID) {
         const curStar = state.kdaStars[c.name] || 0;
@@ -5017,6 +5411,11 @@
     // =========================================================================
     // 8. TAB XẾP ĐỘI HÌNH — BÀN CỜ LỤC GIÁC 4x7 CHUẨN HÌNH HỌC
     // =========================================================================
+    function getBuilderTargetLevel(minSlots = 0) {
+      const filterSlots = parseInt(document.getElementById('filter-slots')?.value || '8', 10) || 8;
+      return Math.max(8, filterSlots, minSlots);
+    }
+
     function getHexOccupiedMap() {
       const map = new Map();
       for (const [cid, pos] of state.builderPos.entries()) {
@@ -5263,6 +5662,46 @@
       renderBuilder();
     }
 
+    function updateBuilderSelectionUI() {
+      document.querySelectorAll('#builder-hex-board .hex-cell').forEach(cell => {
+        const shape = cell.querySelector('.hex-shape');
+        const cid = shape ? Number(shape.dataset.cid || 0) : 0;
+        const isSel = cid > 0 && cid === state.builderSelectedId;
+        cell.classList.toggle('is-selected-cell', isSel);
+        if (shape) shape.classList.toggle('is-selected', isSel);
+      });
+
+      const selBarEl = document.getElementById('builder-selected-bar');
+      if (!selBarEl) return;
+
+      if (state.builderSelectedId !== null && state.builderIds.has(state.builderSelectedId)) {
+        const sc = CHAMP_BY_ID.get(state.builderSelectedId);
+        const spos = state.builderPos.get(state.builderSelectedId);
+        const srole = getChampRole(sc);
+        const skStar = lastBuilderEv && lastBuilderEv.kdaStarsMap ? lastBuilderEv.kdaStarsMap[sc.id] : 0;
+        selBarEl.classList.remove('hidden');
+        selBarEl.innerHTML = `
+          <div class="flex items-center gap-2 text-xs">
+            ${renderChampAvatar(sc, 'w-7 h-7', 'rounded-lg', 'border', 'text-[9px]')}
+            <div>
+              <span class="font-bold text-white">${escapeHtml(sc.name)}</span>
+              <span class="text-slate-400 text-[11px] ml-1.5">Hàng ${spos ? spos.r + 1 : 1} • Ô ${spos ? spos.c + 1 : 1}</span>
+              <span class="text-amber-300/90 text-[11px] ml-1.5 hidden sm:inline">• Click ô bất kỳ để chuyển/đổi chỗ</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            ${skStar ? `<button type="button" onclick="cycleKdaStar(${sc.id})" class="px-2 py-1 rounded-lg bg-amber-500/25 hover:bg-amber-500/40 border border-amber-400/50 text-amber-200 text-[11px] font-bold">⭐ ${'★'.repeat(skStar)}</button>` : ''}
+            <button type="button" onclick="toggleChampRole(${sc.id})" class="px-2 py-1 rounded-lg bg-cyan-600/20 hover:bg-cyan-600/35 border border-cyan-500/40 text-cyan-200 text-[11px] font-semibold">${srole === 'tank' ? '🛡️ → ⚔️' : '⚔️ → 🛡️'}</button>
+            <button type="button" onclick="openChampPopover(${sc.id})" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold">Chi tiết</button>
+            <button type="button" onclick="removeBuilderChamp(${sc.id})" class="px-2 py-1 rounded-lg bg-rose-600/20 hover:bg-rose-600/35 border border-rose-500/40 text-rose-200 text-[11px] font-semibold">✕ Gỡ</button>
+          </div>
+        `;
+      } else {
+        selBarEl.classList.add('hidden');
+        selBarEl.innerHTML = '';
+      }
+    }
+
     function onHexClick(r, c) {
       syncBuilderPositions();
       const occ = getHexOccupiedMap();
@@ -5271,13 +5710,13 @@
       if (state.builderSelectedId !== null) {
         if (hitId === state.builderSelectedId) {
           state.builderSelectedId = null;
-          renderBuilder();
+          updateBuilderSelectionUI();
         } else {
           placeBuilderChampAt(state.builderSelectedId, r, c);
         }
       } else if (hitId !== null) {
         state.builderSelectedId = hitId;
-        renderBuilder();
+        updateBuilderSelectionUI();
       }
     }
 
@@ -5300,15 +5739,18 @@
       e.preventDefault();
       if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
       el.classList.add('is-dragover');
+      el.closest('.hex-cell')?.classList.add('is-dragover-cell');
     }
 
     function onHexDragLeave(el) {
       el.classList.remove('is-dragover');
+      el.closest('.hex-cell')?.classList.remove('is-dragover-cell');
     }
 
     function onHexDrop(e, el, r, c) {
       e.preventDefault();
       el.classList.remove('is-dragover');
+      el.closest('.hex-cell')?.classList.remove('is-dragover-cell');
       const rawId = dragChampId || parseInt(e.dataTransfer?.getData('text/plain') || '', 10);
       dragChampId = null;
       if (rawId && CHAMP_BY_ID.has(rawId)) {
@@ -5319,6 +5761,7 @@
     function onBuilderDragEnd() {
       dragChampId = null;
       document.querySelectorAll('.hex-shape.is-dragover').forEach(el => el.classList.remove('is-dragover'));
+      document.querySelectorAll('.hex-cell.is-dragover-cell').forEach(el => el.classList.remove('is-dragover-cell'));
     }
 
     function clearBuilder() {
@@ -5399,6 +5842,7 @@
       box.innerHTML = list.map(c => {
         const selected = state.builderIds.has(c.id);
         const role = getChampRole(c);
+        const dmgType = getChampDmgType(c);
         const effTraits = getEffectiveTraits(c);
         const uRule = UNLOCK_BY_ID.get(c.id);
         const traitMiniList = effTraits.map(t => `
@@ -5421,7 +5865,7 @@
               </div>
               <div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-0.5">${traitMiniList}</div>
               <div class="mt-0.5 flex items-center gap-1">
-                <span class="text-[9px] px-1 rounded ${role === 'tank' ? 'bg-cyan-500/25 text-cyan-200' : 'bg-orange-500/25 text-orange-200'} font-bold">${role === 'tank' ? '🛡️Tank' : '⚔️Dmg'}</span>
+                <span class="text-[9px] px-1 rounded ${role === 'tank' ? 'bg-cyan-500/25 text-cyan-200' : (dmgType === 'ad' ? 'bg-orange-500/25 text-orange-200' : 'bg-violet-500/25 text-violet-200')} font-bold">${role === 'tank' ? '🛡️Tank' : (dmgType === 'ad' ? '🗡️AD' : '🔮AP')}</span>
                 ${uRule ? `<span class="text-[9px] px-1 rounded bg-amber-950/80 border border-amber-500/40 text-amber-200 font-bold" title="${escapeAttr('Mở khóa: ' + uRule.cond)}">🔓</span>` : ''}
               </div>
             </div>
@@ -5433,6 +5877,8 @@
 
     function renderBuilder() {
       const ids = [...state.builderIds];
+      const builderSlots = ids.reduce((acc, id) => acc + (CHAMP_BY_ID.get(id)?.slots || 1), 0);
+      const builderTargetLevel = getBuilderTargetLevel(builderSlots);
       document.getElementById('builder-count-badge').textContent = ids.length;
 
       const hasSona = state.builderIds.has(SONA_ID);
@@ -5446,7 +5892,7 @@
           sonaBox.classList.add('hidden');
         } else {
           const ranked = SONA_BANDS.map(band => {
-            const evBand = evaluateTeam(ids, state.emblems, band);
+            const evBand = evaluateTeam(ids, state.emblems, band, 0, new Set(), builderTargetLevel);
             const isPerfect = evBand.wastedCount === 0 && evBand.emblemFeasible;
             return {
               band,
@@ -5468,7 +5914,7 @@
           activeSonaBand = state.builderSonaPick;
           sonaBox.classList.remove('hidden');
           sonaOptsEl.innerHTML = ranked.map((r, i) => `
-            <button type="button" onclick="setBuilderSonaPick('${r.band}')"
+            <button type="button" data-val="${escapeAttr(r.band)}" onclick="setBuilderSonaPick(this.dataset.val)"
               class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border transition ${r.band === activeSonaBand ? 'bg-amber-500 text-slate-950 border-amber-300 font-extrabold' : 'bg-slate-900 border-tft-border text-slate-300 hover:border-amber-500/50'}">
               ${renderTraitIcon(r.band, 'w-3.5 h-3.5')}
               <span>${i === 0 ? '★ ' : ''}${r.band} (${r.wasted} dư • ${r.active} hệ${!r.emblemFeasible ? ' • ⚠️ Ấn' : ''})</span>
@@ -5479,7 +5925,8 @@
         sonaBox.classList.add('hidden');
       }
 
-      const ev = evaluateTeam(ids, state.emblems, activeSonaBand, 0, new Set());
+      const ev = evaluateTeam(ids, state.emblems, activeSonaBand, 0, new Set(), builderTargetLevel);
+      lastBuilderEv = ev;
       const perfectBadge = (ev.wastedCount === 0 && ev.emblemFeasible && ids.length > 0)
         ? '<span class="text-emerald-400 font-bold">✦ PERFECT</span>'
         : (!ev.emblemFeasible && ids.length > 0)
@@ -5488,6 +5935,24 @@
 
       document.getElementById('builder-summary').innerHTML =
         `<strong>${ev.totalSlots}</strong> ô • <strong class="text-amber-300">${ev.totalCost}v</strong> • <span class="text-cyan-300 font-semibold">🛡️ ${ev.tankCount} Tank</span> / <span class="text-orange-300 font-semibold">⚔️ ${ev.dmgCount} Dmg</span> • ${perfectBadge}`;
+
+      const builderDmgEl = document.getElementById('builder-dmg-profile');
+      if (builderDmgEl) {
+        if (ev.dmgProfile && ev.dmgProfile.profile) {
+          const carryParts = [];
+          if (ev.dmgProfile.adCarries.length > 0) {
+            carryParts.push(`<span class="text-orange-300 font-semibold">AD: ${escapeHtml(ev.dmgProfile.adCarries.join(', '))}</span>`);
+          }
+          if (ev.dmgProfile.apCarries.length > 0) {
+            carryParts.push(`<span class="text-violet-300 font-semibold">AP: ${escapeHtml(ev.dmgProfile.apCarries.join(', '))}</span>`);
+          }
+          builderDmgEl.classList.remove('hidden');
+          builderDmgEl.innerHTML = `${renderDmgProfileBadge(ev.dmgProfile)} ${carryParts.join('<span class="text-slate-600">•</span>')}`;
+        } else {
+          builderDmgEl.classList.add('hidden');
+          builderDmgEl.innerHTML = '';
+        }
+      }
 
       syncBuilderPositions();
       const occ = getHexOccupiedMap();
@@ -5534,12 +5999,14 @@
               `;
             } else {
               const role = getChampRole(c);
+              const dmgType = getChampDmgType(c);
               const kStar = ev.kdaStarsMap ? ev.kdaStarsMap[c.id] : 0;
               const candidates = getChampImageCandidates(c);
               const firstUrl = candidates[0] || '';
               const restUrls = candidates.slice(1).join('|');
               const initials = getChampInitials(c.name);
               const isSona = c.id === SONA_ID;
+              const sonaShort = isSona && activeSonaBand ? (SONA_SHORT_BAND[activeSonaBand] || activeSonaBand) : '';
               const topBadge = kStar
                 ? `<span class="px-1 rounded bg-slate-950/90 border border-amber-400/75 text-amber-300 text-[8px] sm:text-[9px] font-black leading-tight shadow">${'★'.repeat(kStar)}</span>`
                 : (c.slots > 1
@@ -5547,8 +6014,8 @@
                   : `<span class="cost-badge-${c.cost} px-1 rounded text-[8px] font-extrabold leading-tight shadow">${c.cost}v</span>`);
 
               canvasHtml += `
-                <div class="hex-cell" style="--row:${r}; --col:${col}; --row-odd:${r % 2}">
-                  <div class="hex-shape ${isSelected ? 'is-selected' : ''}" style="background-color:${borderColor}"
+                <div class="hex-cell ${isSelected ? 'is-selected-cell' : ''}" style="--row:${r}; --col:${col}; --row-odd:${r % 2}">
+                  <div class="hex-shape ${isSelected ? 'is-selected' : ''}" data-cid="${c.id}" style="background-color:${borderColor}"
                     draggable="true"
                     title="${escapeAttr(c.name)}${isSona && activeSonaBand ? ` (${escapeAttr(activeSonaBand)})` : ''} • Click chọn/đổi chỗ • Chuột phải gỡ"
                     ondragstart="onBuilderDragStart(event, ${c.id})"
@@ -5569,7 +6036,7 @@
                   </div>
                   <div class="hex-badge-top">${topBadge}</div>
                   <div class="hex-badge-role">
-                    <span class="px-1 rounded text-[8px] font-bold leading-tight shadow ${role === 'tank' ? 'bg-cyan-950/95 border border-cyan-400/60 text-cyan-200' : 'bg-orange-950/95 border border-orange-400/60 text-orange-200'}">${role === 'tank' ? '🛡️' : '⚔️'}${isSona && activeSonaBand ? ` ${activeSonaBand}` : ''}</span>
+                    <span class="block truncate max-w-full px-1 rounded text-[8px] font-bold leading-tight shadow ${role === 'tank' ? 'bg-cyan-950/95 border border-cyan-400/60 text-cyan-200' : (dmgType === 'ad' ? 'bg-orange-950/95 border border-orange-400/65 text-orange-200' : 'bg-violet-950/95 border border-violet-400/65 text-violet-200')}">${role === 'tank' ? '🛡️' : (dmgType === 'ad' ? 'AD' : 'AP')}${sonaShort ? `·${escapeHtml(sonaShort)}` : ''}</span>
                   </div>
                 </div>
               `;
@@ -5577,37 +6044,10 @@
           }
         }
         hexBoardEl.innerHTML = `<div class="hex-board-canvas">${canvasHtml}</div>`;
+        syncHexBoardStageWidth();
       }
 
-      const selBarEl = document.getElementById('builder-selected-bar');
-      if (selBarEl) {
-        if (state.builderSelectedId !== null && state.builderIds.has(state.builderSelectedId)) {
-          const sc = CHAMP_BY_ID.get(state.builderSelectedId);
-          const spos = state.builderPos.get(state.builderSelectedId);
-          const srole = getChampRole(sc);
-          const skStar = ev.kdaStarsMap ? ev.kdaStarsMap[sc.id] : 0;
-          selBarEl.classList.remove('hidden');
-          selBarEl.innerHTML = `
-            <div class="flex items-center gap-2 text-xs">
-              ${renderChampAvatar(sc, 'w-7 h-7', 'rounded-lg', 'border', 'text-[9px]')}
-              <div>
-                <span class="font-bold text-white">${sc.name}</span>
-                <span class="text-slate-400 text-[11px] ml-1.5">Hàng ${spos ? spos.r + 1 : 1} • Ô ${spos ? spos.c + 1 : 1}</span>
-                <span class="text-amber-300/90 text-[11px] ml-1.5 hidden sm:inline">• Click ô bất kỳ để chuyển/đổi chỗ</span>
-              </div>
-            </div>
-            <div class="flex items-center gap-1.5 flex-wrap">
-              ${skStar ? `<button type="button" onclick="cycleKdaStar(${sc.id})" class="px-2 py-1 rounded-lg bg-amber-500/25 hover:bg-amber-500/40 border border-amber-400/50 text-amber-200 text-[11px] font-bold">⭐ ${'★'.repeat(skStar)}</button>` : ''}
-              <button type="button" onclick="toggleChampRole(${sc.id})" class="px-2 py-1 rounded-lg bg-cyan-600/20 hover:bg-cyan-600/35 border border-cyan-500/40 text-cyan-200 text-[11px] font-semibold">${srole === 'tank' ? '🛡️ → ⚔️' : '⚔️ → 🛡️'}</button>
-              <button type="button" onclick="openChampPopover(${sc.id})" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold">Chi tiết</button>
-              <button type="button" onclick="removeBuilderChamp(${sc.id})" class="px-2 py-1 rounded-lg bg-rose-600/20 hover:bg-rose-600/35 border border-rose-500/40 text-rose-200 text-[11px] font-semibold">✕ Gỡ</button>
-            </div>
-          `;
-        } else {
-          selBarEl.classList.add('hidden');
-          selBarEl.innerHTML = '';
-        }
-      }
+      updateBuilderSelectionUI();
 
       const traitsEl = document.getElementById('builder-traits');
       if (ev.activeRegular.length === 0 && ev.activeUnique.length === 0 && ev.wasted.length === 0) {
@@ -5626,7 +6066,7 @@
           unlockGuideEl.classList.remove('hidden');
           unlockGuideEl.innerHTML = `
             <div class="text-xs font-bold text-amber-300 flex items-center justify-between gap-2">
-              <span>🔓 Kiểm tra mở khóa tướng trên bàn (${ev.unlockDetails.length})</span>
+              <span>🔓 Kiểm tra mở khóa tướng trên bàn (${ev.unlockDetails.length} • mục tiêu Cấp ${builderTargetLevel})</span>
               <span class="text-[10px] font-semibold ${ev.unlockFeasible ? 'text-emerald-300' : 'text-rose-300'}">${ev.unlockFeasible ? '✅ Bài tự mở đủ' : '⚠️ Có tướng chưa đủ điều kiện'}</span>
             </div>
             <div class="space-y-1">
@@ -5658,10 +6098,11 @@
           .filter(c => !state.builderIds.has(c.id) && !(c.exclusiveGroup && usedGroups.has(c.exclusiveGroup)))
           .map(c => {
             const nextIds = [...ids, c.id];
+            const nextLevel = getBuilderTargetLevel(builderSlots + c.slots);
             let bestEv = null;
             if (c.id === SONA_ID && state.sonaBand === 'AUTO') {
               for (const b of SONA_BANDS) {
-                const candEv = evaluateTeam(nextIds, state.emblems, b, 0, new Set());
+                const candEv = evaluateTeam(nextIds, state.emblems, b, 0, new Set(), nextLevel);
                 const candPerf = candEv.wastedCount === 0 && candEv.emblemFeasible;
                 const bestPerf = bestEv ? (bestEv.wastedCount === 0 && bestEv.emblemFeasible) : false;
                 if (
@@ -5674,7 +6115,7 @@
                 }
               }
             } else {
-              bestEv = evaluateTeam(nextIds, state.emblems, activeSonaBand, 0, new Set());
+              bestEv = evaluateTeam(nextIds, state.emblems, activeSonaBand, 0, new Set(), nextLevel);
             }
             const isPerfect = bestEv.wastedCount === 0 && bestEv.emblemFeasible;
             const cUnlock = (bestEv.unlockDetails || []).find(u => u.id === c.id);
@@ -5723,14 +6164,16 @@
       const activeSonaBand = state.builderIds.has(SONA_ID)
         ? (state.sonaBand !== 'AUTO' ? state.sonaBand : state.builderSonaPick)
         : '';
-      const ev = evaluateTeam(ids, state.emblems, activeSonaBand);
+      const builderSlots = ids.reduce((acc, id) => acc + (CHAMP_BY_ID.get(id)?.slots || 1), 0);
+      const ev = evaluateTeam(ids, state.emblems, activeSonaBand, 0, new Set(), getBuilderTargetLevel(builderSlots));
       const names = ids.map(id => {
         const c = CHAMP_BY_ID.get(id);
         const kStar = ev.kdaStarsMap && ev.kdaStarsMap[id] ? ` ${ev.kdaStarsMap[id]}★` : '';
         return (id === SONA_ID && activeSonaBand) ? `${c.name} (${activeSonaBand}${kStar})` : `${c.name}${kStar}`;
       }).join(', ');
       const traits = [...ev.activeRegular, ...ev.activeUnique].map(t => `${t.count}${t.trait === 'K/DA' ? '★' : ''} ${t.trait}`).join(' • ') || '(chưa kích hoạt)';
-      copyTextToClipboard(`Đội hình TFT 19 (${ev.totalSlots} ô - ${ev.totalCost}v | 🛡️${ev.tankCount} Tank, ⚔️${ev.dmgCount} Dmg): ${names}\nTộc/Hệ: ${traits}${formatEmblemsCopyLine()}`);
+      const dmgLabel = ev.dmgProfile && ev.dmgProfile.label ? ` | ${ev.dmgProfile.icon} ${ev.dmgProfile.label}` : '';
+      copyTextToClipboard(`Đội hình TFT 19 (${ev.totalSlots} ô - ${ev.totalCost}v | 🛡️${ev.tankCount} Tank, ⚔️${ev.dmgCount} Dmg${dmgLabel}): ${names}\nTộc/Hệ: ${traits}${formatEmblemsCopyLine()}`);
     }
 
     // Đóng dropdown khi click ra ngoài & đóng Popover bằng phím Escape
@@ -5752,7 +6195,7 @@
         closeMetaModal();
         if (state.builderSelectedId !== null) {
           state.builderSelectedId = null;
-          renderBuilderIfVisible();
+          updateBuilderSelectionUI();
         }
         document.getElementById('collab-dropdown')?.classList.add('hidden');
         document.getElementById('include-dropdown')?.classList.add('hidden');
@@ -5760,9 +6203,13 @@
       }
     });
 
-    // Dọn Worker & Blob URL gọn khi đóng trang
+    // Dọn Worker, Blob URL & ResizeObserver gọn khi đóng trang
     window.addEventListener('beforeunload', () => {
       cancelRunningWorker(true);
+      if (hexStageResizeObserver) {
+        try { hexStageResizeObserver.disconnect(); } catch (e) {}
+        hexStageResizeObserver = null;
+      }
       if (cachedWorkerBlobUrl) {
         try { URL.revokeObjectURL(cachedWorkerBlobUrl); } catch (e) {}
         cachedWorkerBlobUrl = null;
@@ -5784,6 +6231,7 @@
       renderBuilderRoleFilters();
       renderBuilderCostFilters();
       renderBuilderIfVisible();
+      ensureHexBoardResizeFallback();
       loadChampionAssets();
       // Tự động chạy lần đầu với cấu hình mặc định (Cấp 8, Quy tắc mở khóa Thông minh, xếp theo Độ hợp Meta)
       runSolver();
