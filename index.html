@@ -323,6 +323,11 @@
         <p id="pop-unlock-cond" class="text-[11px] text-slate-200 leading-snug"></p>
         <p id="pop-unlock-tip" class="text-[10px] text-slate-400 leading-snug"></p>
       </div>
+      <!-- Built-in Utility Box (Sunder / Shred / Wound) -->
+      <div id="pop-utility-box" class="hidden mt-2.5 p-2.5 rounded-xl bg-slate-950/90 border border-sky-500/35 space-y-1">
+        <div class="text-[11px] font-extrabold text-sky-300">🧰 Tiện Ích Sẵn Có Trong Bộ Chiêu</div>
+        <div id="pop-utility-list" class="space-y-0.5 text-[11px] text-slate-200 leading-snug"></div>
+      </div>
       <div class="grid grid-cols-2 gap-2 mt-3">
         <button id="pop-btn-include" type="button" class="px-3 py-2.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/40 text-emerald-200 text-xs font-semibold transition">
           + Tướng Bắt Buộc
@@ -859,6 +864,9 @@
             <div class="text-xs font-bold text-slate-300">Tộc / Hệ hiện tại:</div>
             <div id="builder-traits" class="flex flex-wrap gap-1.5"></div>
           </div>
+
+          <!-- Team Utility Check (Sunder / Shred / Wound) -->
+          <div id="builder-utility-panel" class="hidden pt-2 border-t border-tft-border/70 space-y-2"></div>
 
           <!-- Unlock Feasibility Checklist for Units on Hex Board -->
           <div id="builder-unlock-guide" class="hidden pt-2 border-t border-tft-border/70 space-y-1.5"></div>
@@ -3202,6 +3210,205 @@
       };
     }
 
+    // Tiện ích tích hợp sẵn trong bộ chiêu / tộc của tướng TFT Mùa 19
+    // - sunder: Giảm Giáp (Xuyên Giáp) | shred: Giảm Kháng Phép | wound: Giảm Hồi Máu & Thiêu Đốt
+    // - level: 'full' (ổn định cho cả đội) | 'partial' (giảm nhẹ) | 'self' (tự xuyên cho bản thân)
+    const CHAMP_UTILITY_RULES = {
+      'Malzahar': {
+        shred: { level: 'full', note: '30% Giảm Kháng Phép (1 ô trong 4s)' }
+      },
+      'Xayah': {
+        sunder: { level: 'full', note: 'Giảm 1 Giáp/lông vũ (cộng dồn đến 30–60 lông)' }
+      },
+      'Ngộ Không': {
+        sunder: { level: 'partial', note: 'Phân thân cắp 5 Giáp (2 ô)' },
+        shred: { level: 'partial', note: 'Phân thân cắp 5 Kháng Phép (2 ô)' }
+      },
+      'Zeri': {
+        sunder: { level: 'self', note: 'Tự bỏ qua 35–40% Giáp bản thân' }
+      },
+      'Annie': {
+        wound: { level: 'full', note: 'Thiêu Đốt & Giảm Hồi Máu hình nón' }
+      },
+      'Twisted Fate': {
+        wound: { level: 'full', note: 'Tộc Tango — 1% Thiêu Đốt & 33% Giảm Hồi Máu' }
+      }
+    };
+
+    function evaluateTeamUtilities(champIds, dmgProfile) {
+      const profile = (dmgProfile && dmgProfile.profile) || 'hybrid';
+      const needSunder = profile === 'ad' || profile === 'hybrid';
+      const needShred = profile === 'ap' || profile === 'hybrid';
+      const needWound = champIds.length > 0;
+
+      const collect = (key) => {
+        const full = [];
+        const partial = [];
+        const selfOnly = [];
+        for (const id of champIds) {
+          const c = CHAMP_BY_ID.get(id);
+          if (!c) continue;
+          const rule = CHAMP_UTILITY_RULES[c.name];
+          const entry = rule && rule[key];
+          if (!entry) continue;
+          const item = { name: c.name, level: entry.level, note: entry.note };
+          if (entry.level === 'full') full.push(item);
+          else if (entry.level === 'partial') partial.push(item);
+          else selfOnly.push(item);
+        }
+        return { full, partial, selfOnly, all: [...full, ...partial, ...selfOnly] };
+      };
+
+      const sunderRaw = collect('sunder');
+      const shredRaw = collect('shred');
+      const woundRaw = collect('wound');
+
+      const buildItem = (raw, needed, itemsSuggest) => {
+        if (raw.full.length > 0) {
+          return {
+            status: 'ok',
+            needed,
+            providers: raw.all,
+            names: raw.full.map(x => x.name),
+            itemsSuggest
+          };
+        }
+        if (raw.partial.length > 0 || raw.selfOnly.length > 0) {
+          return {
+            status: needed ? 'partial' : 'ok',
+            needed,
+            providers: raw.all,
+            names: raw.all.map(x => x.name),
+            itemsSuggest
+          };
+        }
+        return {
+          status: needed ? 'missing' : 'optional',
+          needed,
+          providers: [],
+          names: [],
+          itemsSuggest
+        };
+      };
+
+      const sunder = buildItem(sunderRaw, needSunder, 'Giáp Vai Nguyệt Thần / Cung Xanh');
+      const shred = buildItem(shredRaw, needShred, 'Nỏ Sét / Trượng Hư Không');
+      const woundSuggest = profile === 'ad'
+        ? 'Áo Choàng Lửa / Bùa Đỏ / Quỷ Thư'
+        : 'Quỷ Thư / Áo Choàng Lửa / Bùa Đỏ';
+      const wound = buildItem(woundRaw, needWound, woundSuggest);
+
+      const warnings = [];
+      if (champIds.length > 0) {
+        if (profile === 'ap' && shred.status !== 'ok') {
+          warnings.push(
+            shred.status === 'partial'
+              ? `Bài Phép thuật — mới có giảm kháng phép nhẹ (${shred.names.join(', ')}), vẫn nên ghép ${shred.itemsSuggest}`
+              : `Bài Phép thuật — chưa có tướng giảm kháng phép (nên ghép ${shred.itemsSuggest})`
+          );
+        } else if (profile === 'ad' && sunder.status !== 'ok') {
+          warnings.push(
+            sunder.status === 'partial'
+              ? `Bài Sát thương vật lý — giảm giáp chưa đủ cho cả đội (${sunder.names.join(', ')}), nên ghép ${sunder.itemsSuggest}`
+              : `Bài Sát thương vật lý — chưa có tướng giảm giáp (nên ghép ${sunder.itemsSuggest})`
+          );
+        } else if (profile === 'hybrid') {
+          const missPen = [];
+          if (sunder.status !== 'ok') missPen.push(`giảm giáp (${sunder.itemsSuggest})`);
+          if (shred.status !== 'ok') missPen.push(`giảm kháng phép (${shred.itemsSuggest})`);
+          if (missPen.length > 0) {
+            warnings.push(`Bài Hỗn hợp — thiếu ${missPen.join(' & ')}`);
+          }
+        }
+        if (wound.status !== 'ok') {
+          warnings.push(`Chưa có tướng giảm hồi máu (nên ghép ${wound.itemsSuggest})`);
+        }
+      }
+
+      const missingCount =
+        (sunder.status === 'missing' ? 1 : 0) +
+        (shred.status === 'missing' ? 1 : 0) +
+        (wound.status === 'missing' ? 1 : 0);
+
+      return { sunder, shred, wound, warnings, missingCount };
+    }
+
+    function renderResultUtilityBar(util, dmgProfile) {
+      if (!util) return '';
+      const chips = [];
+      const addChip = (icon, label, u) => {
+        if (u.status === 'optional') return;
+        const tip = u.providers.length > 0
+          ? u.providers.map(p => `${p.name}: ${p.note}`).join(' | ')
+          : `Chưa có tướng sẵn — nên ghép ${u.itemsSuggest}`;
+        if (u.status === 'ok') {
+          chips.push(`<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-emerald-950/60 border border-emerald-500/40 text-emerald-200 text-[10px] font-semibold" title="${escapeAttr(tip)}">✅ ${icon} ${label} (${escapeHtml(u.names.join(', '))})</span>`);
+        } else if (u.status === 'partial') {
+          chips.push(`<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-amber-950/60 border border-amber-500/45 text-amber-200 text-[10px] font-semibold" title="${escapeAttr(tip)}">🟡 ${icon} ${label} nhẹ (${escapeHtml(u.names.join(', '))}) → ${escapeHtml(u.itemsSuggest)}</span>`);
+        } else {
+          chips.push(`<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-rose-950/45 border border-rose-500/40 text-rose-200 text-[10px] font-semibold" title="${escapeAttr(tip)}">⚠️ Thiếu ${label} → ${escapeHtml(u.itemsSuggest)}</span>`);
+        }
+      };
+
+      addChip('🛡️', 'Giảm Giáp', util.sunder);
+      addChip('🔮', 'Giảm KP', util.shred);
+      addChip('🔥', 'Giảm Hồi Máu', util.wound);
+
+      if (chips.length === 0) return '';
+      return `<div class="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-tft-border/50"><span class="text-[10px] font-bold text-slate-400">🧰 Tiện ích:</span>${chips.join('')}</div>`;
+    }
+
+    function renderBuilderUtilityPanel(util, dmgProfile) {
+      if (!util) return '';
+      const cards = [
+        { icon: '🛡️', title: 'Xuyên Giáp (Sunder)', data: util.sunder },
+        { icon: '🔮', title: 'Xuyên Kháng Phép (Shred)', data: util.shred },
+        { icon: '🔥', title: 'Giảm Hồi Máu (Wound)', data: util.wound }
+      ];
+      const allOk = util.warnings.length === 0;
+      return `
+        <div class="text-xs font-bold text-sky-300 flex items-center justify-between gap-2 flex-wrap">
+          <span>🧰 Kiểm tra Tiện ích đội hình (${escapeHtml((dmgProfile && dmgProfile.label) || 'Đội hình')})</span>
+          <span class="text-[10px] font-semibold ${allOk ? 'text-emerald-300' : 'text-amber-300'}">${allOk ? '✅ Đủ tiện ích cơ bản' : `⚠️ ${util.warnings.length} lưu ý trang bị`}</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+          ${cards.map(card => {
+            const u = card.data;
+            let cls = 'bg-slate-950/60 border-tft-border text-slate-400';
+            let statusLine = '— Không bắt buộc';
+            let subLine = u.providers.length > 0
+              ? u.providers.map(p => `${p.name}: ${p.note}`).join(' • ')
+              : `Không ưu tiên cho bài ${(dmgProfile && dmgProfile.shortLabel) || ''}`;
+            if (u.status === 'ok') {
+              cls = 'bg-emerald-950/35 border-emerald-500/40 text-emerald-100';
+              statusLine = `✅ Có sẵn: ${u.names.join(', ')}`;
+              subLine = u.providers.map(p => `${p.name}: ${p.note}`).join(' • ');
+            } else if (u.status === 'partial') {
+              cls = 'bg-amber-950/40 border-amber-500/45 text-amber-100';
+              statusLine = `🟡 Nhẹ: ${u.names.join(', ')}`;
+              subLine = `Vẫn nên ghép: ${u.itemsSuggest}`;
+            } else if (u.status === 'missing') {
+              cls = 'bg-rose-950/35 border-rose-500/40 text-rose-100';
+              statusLine = '⚠️ Chưa có tướng sẵn';
+              subLine = `Gợi ý: ${u.itemsSuggest}`;
+            }
+            return `
+              <div class="rounded-xl border px-2.5 py-2 space-y-0.5 ${cls}">
+                <div class="text-[11px] font-extrabold">${card.icon} ${card.title}</div>
+                <div class="text-[11px] font-bold">${escapeHtml(statusLine)}</div>
+                <div class="text-[10px] opacity-85 leading-snug">${escapeHtml(subLine)}</div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+        ${util.warnings.length > 0 ? `
+          <div class="rounded-xl bg-amber-500/10 border border-amber-500/35 px-2.5 py-1.5 space-y-0.5">
+            ${util.warnings.map(w => `<p class="text-[11px] text-amber-200 leading-snug">💡 ${escapeHtml(w)}.</p>`).join('')}
+          </div>
+        ` : ''}
+      `;
+    }
+
     function getTraitTierMeta(trait, activeBp) {
       const bps = TRAIT_BREAKPOINTS[trait] || [1];
       if (UNIQUE_SET.has(trait)) return { tierIdx: 1, tierRank: 0, isBronze: false };
@@ -3327,6 +3534,7 @@
         unlockInfo.unlockCount
       );
       const dmgProfile = classifyTeamDamageProfile(champIds);
+      const utilities = evaluateTeamUtilities(champIds, dmgProfile);
 
       return {
         champIds: [...champIds],
@@ -3354,6 +3562,7 @@
         metaScore: metaInfo.metaScore,
         matchedMetaComp: metaInfo.matchedMetaComp,
         dmgProfile,
+        utilities,
         counts
       };
     }
@@ -5765,6 +5974,7 @@
           <div class="flex flex-wrap gap-1.5 pt-1">
             ${regTraitsHtml}${uniqTraitsHtml}${wastedHtml}
           </div>
+          ${renderResultUtilityBar(team.utilities, team.dmgProfile)}
         </article>
       `;
     }
@@ -5937,6 +6147,22 @@
           if (tipEl) tipEl.textContent = uRule.tip;
         } else {
           unlockBox.classList.add('hidden');
+        }
+      }
+
+      const utilBox = document.getElementById('pop-utility-box');
+      const utilList = document.getElementById('pop-utility-list');
+      const utilRule = CHAMP_UTILITY_RULES[c.name];
+      if (utilBox && utilList) {
+        if (utilRule) {
+          const rows = [];
+          if (utilRule.sunder) rows.push(`<div>🛡️ <strong>Giảm Giáp:</strong> ${escapeHtml(utilRule.sunder.note)}</div>`);
+          if (utilRule.shred) rows.push(`<div>🔮 <strong>Giảm Kháng Phép:</strong> ${escapeHtml(utilRule.shred.note)}</div>`);
+          if (utilRule.wound) rows.push(`<div>🔥 <strong>Giảm Hồi Máu:</strong> ${escapeHtml(utilRule.wound.note)}</div>`);
+          utilList.innerHTML = rows.join('');
+          utilBox.classList.remove('hidden');
+        } else {
+          utilBox.classList.add('hidden');
         }
       }
 
@@ -6657,6 +6883,17 @@
           ...ev.activeUnique.map(t => `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-sky-500/15 border border-sky-500/35 text-sky-200 text-xs">${renderTraitIcon(t.trait, 'w-3.5 h-3.5')}<span>1 ${t.trait}</span></span>`),
           ...ev.wasted.map(w => `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs">${renderTraitIcon(w.trait, 'w-3.5 h-3.5')}<span>${w.count}${w.trait === 'K/DA' ? '★' : ''}/${w.nextBp}${w.trait === 'K/DA' ? '★' : ''} ${w.trait}</span></span>`)
         ].join('');
+      }
+
+      const utilPanelEl = document.getElementById('builder-utility-panel');
+      if (utilPanelEl) {
+        if (ids.length > 0 && ev.utilities) {
+          utilPanelEl.classList.remove('hidden');
+          utilPanelEl.innerHTML = renderBuilderUtilityPanel(ev.utilities, ev.dmgProfile);
+        } else {
+          utilPanelEl.classList.add('hidden');
+          utilPanelEl.innerHTML = '';
+        }
       }
 
       const unlockGuideEl = document.getElementById('builder-unlock-guide');
