@@ -4,10 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="TFT 19 Synergies" />
   <meta name="theme-color" content="#0b1120" />
-  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230f172a'/%3E%3Ctext x='50' y='64' font-size='48' text-anchor='middle' fill='%23f59e0b'%3E%E2%9C%A6%3C/text%3E%3C/svg%3E" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="icon" href="./icons/app.ico" sizes="any" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
   <title>TFT Mùa 19 • Perfect Synergies</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -396,16 +400,23 @@
         </div>
       </div>
 
-      <!-- Navigation Tabs -->
-      <div class="flex items-center gap-1.5 bg-slate-900 p-1 rounded-xl border border-tft-border">
-        <button id="tab-btn-solver" type="button" onclick="switchTab('solver')"
-          class="px-3 py-1.5 rounded-lg text-xs font-bold transition bg-amber-500 text-slate-950 shadow">
-          🔍 Tìm Đội Hình
+      <!-- Navigation Tabs & PWA Install -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="btn-install-pwa" type="button" onclick="triggerPwaInstall()"
+          class="hidden items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/50 text-amber-200 text-xs font-bold transition"
+          title="Cài thành ứng dụng riêng trên Windows / điện thoại">
+          <span>⬇</span><span>Cài App</span>
         </button>
-        <button id="tab-btn-builder" type="button" onclick="switchTab('builder')"
-          class="px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white">
-          ⬡ Xếp Đội Hình (<span id="builder-count-badge">0</span>)
-        </button>
+        <div class="flex items-center gap-1.5 bg-slate-900 p-1 rounded-xl border border-tft-border">
+          <button id="tab-btn-solver" type="button" onclick="switchTab('solver')"
+            class="px-3 py-1.5 rounded-lg text-xs font-bold transition bg-amber-500 text-slate-950 shadow">
+            🔍 Tìm Đội Hình
+          </button>
+          <button id="tab-btn-builder" type="button" onclick="switchTab('builder')"
+            class="px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white">
+            ⬡ Xếp Đội Hình (<span id="builder-count-badge">0</span>)
+          </button>
+        </div>
       </div>
     </div>
   </header>
@@ -6267,8 +6278,71 @@
       }
     });
 
+    // =========================================================================
+    // PWA (CÀI THÀNH ỨNG DỤNG WINDOWS / MOBILE + OFFLINE SERVICE WORKER)
+    // =========================================================================
+    let deferredPwaPrompt = null;
+
+    function isStandalonePwa() {
+      return (
+        (typeof window.matchMedia === 'function' && window.matchMedia('(display-mode: standalone)').matches) ||
+        window.navigator.standalone === true
+      );
+    }
+
+    function updatePwaInstallButton() {
+      const btn = document.getElementById('btn-install-pwa');
+      if (!btn) return;
+      if (deferredPwaPrompt && !isStandalonePwa()) {
+        btn.classList.remove('hidden');
+        btn.classList.add('inline-flex');
+      } else {
+        btn.classList.add('hidden');
+        btn.classList.remove('inline-flex');
+      }
+    }
+
+    async function triggerPwaInstall() {
+      if (!deferredPwaPrompt) return;
+      try {
+        deferredPwaPrompt.prompt();
+        const choice = await deferredPwaPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          deferredPwaPrompt = null;
+          updatePwaInstallButton();
+        }
+      } catch (e) {}
+    }
+
+    function initPwaSupport() {
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPwaPrompt = e;
+        updatePwaInstallButton();
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredPwaPrompt = null;
+        updatePwaInstallButton();
+        showToast('✅ Đã cài TFT 19 Synergies thành ứng dụng riêng!', 'success');
+      });
+
+      updatePwaInstallButton();
+
+      const canRegisterSw =
+        'serviceWorker' in navigator &&
+        (location.protocol === 'https:' ||
+          location.hostname === 'localhost' ||
+          location.hostname === '127.0.0.1');
+
+      if (canRegisterSw) {
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+      }
+    }
+
     // Khởi tạo ứng dụng
     window.addEventListener('DOMContentLoaded', () => {
+      initPwaSupport();
       loadSavedState();
       updateUnlockModeDesc();
       initMetaData();
