@@ -725,26 +725,61 @@
             </div>
           </div>
 
-          <!-- Prominent Sort Bar -->
-          <div class="pt-2 border-t border-tft-border/70 flex flex-wrap items-center gap-2">
-            <span class="text-xs font-bold text-amber-300 shrink-0">↕️ Sắp xếp:</span>
-            <select id="sort-by-select" onchange="onSortChange()"
-              class="flex-1 min-w-[180px] bg-slate-950 border border-tft-border rounded-xl px-2.5 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-amber-500">
-              <option value="meta_score" selected>🏆 Độ hợp Meta (Core Meta + Đủ Tank/Dmg)</option>
-              <option value="traits_total">Tổng số Tộc/Hệ kích hoạt</option>
-              <option value="traits_regular">Tộc/Hệ thường kích hoạt (tối ưu Jazz)</option>
-              <option value="unlock_count">🔓 Số tướng cần mở khóa (độ dễ ghép)</option>
-              <option value="cost_total">Tổng giá tiền đội hình (vàng)</option>
-              <option value="tier_score">Độ sâu mốc kích hoạt (bậc cao)</option>
-              <option value="high_cost">Số tướng chủ lực 4-5-7 vàng</option>
-              <option value="tank_count">Số lượng tướng Tank (🛡️)</option>
-              <option value="dmg_count">Số lượng tướng Sát thương (⚔️)</option>
-              <option value="kda_stars">Tổng cấp sao tộc K/DA (★)</option>
-            </select>
-            <button id="sort-dir-btn" type="button" onclick="toggleSortDir()"
-              class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-tft-border text-xs font-bold text-amber-200 transition shrink-0">
-              ↓ Cao → Thấp
-            </button>
+          <!-- Prominent Sort & Augment Objective Bar (100% 0 Dư) -->
+          <div class="pt-2 border-t border-tft-border/70 space-y-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-bold text-amber-300 shrink-0">↕️ Sắp xếp:</span>
+              <select id="sort-by-select" onchange="onSortChange()"
+                class="flex-1 min-w-[180px] bg-slate-950 border border-tft-border rounded-xl px-2.5 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-amber-500">
+                <option value="meta_score" selected>🏆 Độ hợp Meta (Core Meta + Đủ Tank/Dmg)</option>
+                <option value="bronze_count">🥉 Bậc Đồng (Lõi Bronze for Life — tối đa mốc Đồng)</option>
+                <option value="traits_regular">🌐 Rộng / Wide (Tộc/Hệ thường — Jazz / Trait Tracker / Stand United)</option>
+                <option value="tall_score">🗼 Mốc Sâu / Tall (Ưu tiên kích bậc cao Vertical)</option>
+                <option value="traits_total">✨ Tổng số Tộc/Hệ kích hoạt (gồm Độc quyền)</option>
+                <option value="unlock_count">🔓 Số tướng cần mở khóa (độ dễ ghép)</option>
+                <option value="cost_total">Tổng giá tiền đội hình (vàng)</option>
+                <option value="tier_score">Tổng bậc mốc kích hoạt (tuyến tính)</option>
+                <option value="high_cost">Số tướng chủ lực 4-5-7 vàng</option>
+                <option value="tank_count">Số lượng tướng Tank (🛡️)</option>
+                <option value="dmg_count">Số lượng tướng Sát thương (⚔️)</option>
+                <option value="kda_stars">Tổng cấp sao tộc K/DA (★)</option>
+              </select>
+              <button id="sort-dir-btn" type="button" onclick="toggleSortDir()"
+                class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-tft-border text-xs font-bold text-amber-200 transition shrink-0">
+                ↓ Cao → Thấp
+              </button>
+            </div>
+
+            <!-- 1-Click Augment / Objective Presets (luôn giữ 0 dư) -->
+            <div id="augment-preset-bar" class="flex flex-wrap items-center gap-1.5">
+              <span class="text-[11px] font-bold text-slate-400 shrink-0">⚡ Lõi (0 Dư):</span>
+              <button id="aug-btn-meta" type="button" onclick="applyAugmentPreset('meta')"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition bg-amber-500/20 border-amber-400/60 text-amber-200"
+                title="Tối ưu theo độ hợp Meta (0 dư)">
+                🏆 Chuẩn Meta
+              </button>
+              <button id="aug-btn-bronze" type="button" onclick="applyAugmentPreset('bronze')"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition bg-slate-900 border-tft-border text-slate-300 hover:text-white hover:border-amber-500/50"
+                title="Tối đa số tộc/hệ kích mốc Đồng (bậc 1) cho lõi Bronze for Life — vẫn giữ 0 dư">
+                🥉 Bronze for Life
+              </button>
+              <button id="aug-btn-trait_tracker" type="button" onclick="applyAugmentPreset('trait_tracker')"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition bg-slate-900 border-tft-border text-slate-300 hover:text-white hover:border-emerald-500/50"
+                title="1-click Cấp 7 • 0 tướng mở khóa • 1–4 vàng • tối đa hệ thường (0 dư) cho lõi Trait Tracker">
+                🧭 Trait Tracker (Lv7)
+              </button>
+              <button id="aug-btn-wide" type="button" onclick="applyAugmentPreset('wide')"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition bg-slate-900 border-tft-border text-slate-300 hover:text-white hover:border-sky-500/50"
+                title="Tối đa số tộc/hệ thường kích hoạt (Stand United / Jazz) — 0 dư">
+                🌐 Rộng (Wide)
+              </button>
+              <button id="aug-btn-tall" type="button" onclick="applyAugmentPreset('tall')"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition bg-slate-900 border-tft-border text-slate-300 hover:text-white hover:border-fuchsia-500/50"
+                title="Ưu tiên kích mốc sâu Bạc/Vàng/Kim Cương (Vertical) — 0 dư">
+                🗼 Mốc Sâu (Tall)
+              </button>
+            </div>
+            <div id="augment-preset-desc" class="hidden text-[11px] text-slate-300 bg-slate-950/65 border border-tft-border/80 rounded-lg px-2.5 py-1.5"></div>
           </div>
         </div>
 
@@ -1453,6 +1488,7 @@
       kdaTargetMode: 'realistic',
       unlockMode: 'smart',
       activeMetaId: '',
+      activeAugmentPreset: 'meta',
       includeIds: new Set(),
       excludeIds: new Set(),
       mustTraits: {},
@@ -1482,6 +1518,7 @@
     const RESULTS_CHUNK_SIZE = 20;
     let activeWorker = null;
     let cachedWorkerBlobUrl = null;
+    let savedPreTrackerConfig = null;
     let workerBusy = false;
     let resultsObserver = null;
     let builderSearchTimer = null;
@@ -2704,12 +2741,22 @@
       const dmgProfEl = document.getElementById('filter-dmg-profile');
       if (dmgProfEl) dmgProfEl.value = 'any';
 
+      if (state.activeAugmentPreset === 'trait_tracker') {
+        const prevUnlock = savedPreTrackerConfig ? savedPreTrackerConfig.unlockMode : 'smart';
+        savedPreTrackerConfig = null;
+        state.unlockMode = prevUnlock;
+        const uEl = document.getElementById('unlock-mode-select');
+        if (uEl) uEl.value = prevUnlock;
+        updateUnlockModeDesc();
+      }
+      state.activeAugmentPreset = 'meta';
       state.sortBy = 'meta_score';
       state.sortDir = 'desc';
       const sortSel = document.getElementById('sort-by-select');
       if (sortSel) sortSel.value = 'meta_score';
       const sortBtn = document.getElementById('sort-dir-btn');
       if (sortBtn) sortBtn.textContent = '↓ Cao → Thấp';
+      updateAugmentPresetUI();
 
       renderMetaPresetBar();
       renderFilterChampChips();
@@ -3155,6 +3202,18 @@
       };
     }
 
+    function getTraitTierMeta(trait, activeBp) {
+      const bps = TRAIT_BREAKPOINTS[trait] || [1];
+      if (UNIQUE_SET.has(trait)) return { tierIdx: 1, tierRank: 0, isBronze: false };
+      const idx = bps.indexOf(activeBp);
+      const tierIdx = idx >= 0 ? idx + 1 : 1;
+      if (bps.length <= 1) return { tierIdx, tierRank: 3, isBronze: false };
+      if (bps.length === 2) return { tierIdx, tierRank: idx === 0 ? 1 : 3, isBronze: idx === 0 };
+      if (bps.length === 3) return { tierIdx, tierRank: idx === 0 ? 1 : (idx === 1 ? 2 : 3), isBronze: idx === 0 };
+      const rank = idx === 0 ? 1 : (idx === 1 ? 2 : (idx === 2 ? 3 : 4));
+      return { tierIdx, tierRank: rank, isBronze: idx === 0 };
+    }
+
     function evaluateTeam(champIds, emblems = {}, overrideSonaBand = null, minKdaBp = 0, includeSetOverride = null, targetSlotsOverride = null) {
       const counts = {};
       for (const [tr, val] of Object.entries(emblems)) {
@@ -3225,10 +3284,16 @@
       wasted.sort((a, b) => b.count - a.count);
 
       let tierScore = 0;
+      let tallScore = 0;
+      let bronzeCount = 0;
       for (const item of activeRegular) {
-        const bps = TRAIT_BREAKPOINTS[item.trait] || [1];
-        const idx = bps.indexOf(item.bp);
-        tierScore += (idx >= 0 ? idx + 1 : 1);
+        const tm = getTraitTierMeta(item.trait, item.bp);
+        item.tierIdx = tm.tierIdx;
+        item.tierRank = tm.tierRank;
+        item.isBronze = tm.isBronze;
+        tierScore += tm.tierIdx;
+        tallScore += tm.tierIdx * tm.tierIdx;
+        if (tm.isBronze) bronzeCount++;
       }
       let highCostCount = 0;
       for (const id of champIds) {
@@ -3269,6 +3334,8 @@
         kdaStarsMap: kdaInfo.starsMap,
         kdaTotalStars,
         tierScore,
+        tallScore,
+        bronzeCount,
         highCostCount,
         emblemFeasible,
         totalSlots,
@@ -3300,6 +3367,8 @@
       let diff = 0;
       switch (sortBy) {
         case 'meta_score': diff = (a.metaScore || 0) - (b.metaScore || 0); break;
+        case 'bronze_count': diff = (a.bronzeCount || 0) - (b.bronzeCount || 0); break;
+        case 'tall_score': diff = (a.tallScore || 0) - (b.tallScore || 0); break;
         case 'unlock_count': diff = (a.unlockCount || 0) - (b.unlockCount || 0); break;
         case 'traits_regular': diff = a.regularActiveCount - b.regularActiveCount; break;
         case 'cost_total': diff = a.totalCost - b.totalCost; break;
@@ -3366,6 +3435,145 @@
       }, delayMs);
     }
 
+    const AUGMENT_PRESET_DESCS = {
+      meta: '',
+      bronze: '🥉 Bronze for Life (0 Dư): Tối đa số tộc/hệ thường kích hoạt đúng mốc Đồng (bậc 1 — không tính hệ độc quyền & hệ 1 mốc như EDM).',
+      trait_tracker: '🧭 Trait Tracker Lv7 (0 Dư • 0 Mở khóa • 1–4 vàng): Tối ưu ghép nhanh 7–8+ tộc/hệ thường ở vòng 3-2 / 4-1. Bấm lại để hoàn nguyên cài đặt cũ.',
+      wide: '🌐 Rộng / Wide (0 Dư): Tối đa số tộc/hệ thường kích hoạt trên sân — tối ưu lõi Stand United (Đồng Tâm Hiệp Lực) và tộc Jazz.',
+      tall: '🗼 Mốc Sâu / Tall (0 Dư): Ưu tiên mạnh các tộc/hệ đạt mốc Bạc / Vàng / Kim Cương (Vertical) thay vì chỉ kích mốc thấp.'
+    };
+
+    function updateAugmentPresetUI() {
+      const ids = ['meta', 'bronze', 'trait_tracker', 'wide', 'tall'];
+      const activeStyles = {
+        meta: 'bg-amber-500/20 border-amber-400/60 text-amber-200',
+        bronze: 'bg-amber-700/35 border-amber-500/70 text-amber-100',
+        trait_tracker: 'bg-emerald-500/20 border-emerald-400/65 text-emerald-200',
+        wide: 'bg-sky-500/20 border-sky-400/65 text-sky-200',
+        tall: 'bg-fuchsia-500/20 border-fuchsia-400/65 text-fuchsia-200'
+      };
+      ids.forEach(id => {
+        const btn = document.getElementById(`aug-btn-${id}`);
+        if (!btn) return;
+        const isAct = state.activeAugmentPreset === id;
+        btn.className = `px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${isAct ? activeStyles[id] : 'bg-slate-900 border-tft-border text-slate-300 hover:text-white hover:border-slate-500'}`;
+      });
+      const descEl = document.getElementById('augment-preset-desc');
+      if (descEl) {
+        const text = AUGMENT_PRESET_DESCS[state.activeAugmentPreset] || '';
+        if (text) {
+          descEl.textContent = text;
+          descEl.classList.remove('hidden');
+        } else {
+          descEl.textContent = '';
+          descEl.classList.add('hidden');
+        }
+      }
+    }
+
+    function restorePreTrackerConfigIfNeeded() {
+      if (!savedPreTrackerConfig) return false;
+      const snap = savedPreTrackerConfig;
+      savedPreTrackerConfig = null;
+      const slotsEl = document.getElementById('filter-slots');
+      if (slotsEl) slotsEl.value = snap.slots;
+      state.unlockMode = snap.unlockMode;
+      const uEl = document.getElementById('unlock-mode-select');
+      if (uEl) uEl.value = snap.unlockMode;
+      updateUnlockModeDesc();
+      state.allowedCosts = new Set(snap.allowedCosts);
+      renderCostFilterButtons();
+      const tankEl = document.getElementById('filter-tank');
+      if (tankEl) tankEl.value = snap.tank;
+      const dmgEl = document.getElementById('filter-dmg');
+      if (dmgEl) dmgEl.value = snap.dmg;
+      return true;
+    }
+
+    function applyAugmentPreset(presetId) {
+      if (presetId === 'trait_tracker' && state.activeAugmentPreset === 'trait_tracker') {
+        presetId = 'meta';
+      }
+
+      let filtersChanged = false;
+      if (presetId === 'trait_tracker') {
+        if (state.activeAugmentPreset !== 'trait_tracker') {
+          savedPreTrackerConfig = {
+            slots: document.getElementById('filter-slots')?.value || '8',
+            unlockMode: state.unlockMode,
+            allowedCosts: [...state.allowedCosts],
+            tank: document.getElementById('filter-tank')?.value || 'any',
+            dmg: document.getElementById('filter-dmg')?.value || 'any'
+          };
+        }
+        state.activeMetaId = '';
+        compiledMetaCache = null;
+        renderMetaPresetBar();
+        const slotsEl = document.getElementById('filter-slots');
+        if (slotsEl) slotsEl.value = '7';
+        state.unlockMode = 'no_unlock';
+        const uEl = document.getElementById('unlock-mode-select');
+        if (uEl) uEl.value = 'no_unlock';
+        updateUnlockModeDesc();
+        state.allowedCosts = new Set([1, 2, 3, 4]);
+        renderCostFilterButtons();
+        const tankEl = document.getElementById('filter-tank');
+        if (tankEl) tankEl.value = 'any';
+        const dmgEl = document.getElementById('filter-dmg');
+        if (dmgEl) dmgEl.value = 'any';
+        filtersChanged = true;
+      } else if (state.activeAugmentPreset === 'trait_tracker') {
+        filtersChanged = restorePreTrackerConfigIfNeeded();
+      }
+
+      const sortMap = {
+        meta: 'meta_score',
+        bronze: 'bronze_count',
+        trait_tracker: 'traits_regular',
+        wide: 'traits_regular',
+        tall: 'tall_score'
+      };
+      const targetSort = sortMap[presetId] || 'meta_score';
+      state.activeAugmentPreset = presetId;
+      state.sortBy = targetSort;
+      state.sortDir = 'desc';
+      const sel = document.getElementById('sort-by-select');
+      if (sel) sel.value = targetSort;
+      const btn = document.getElementById('sort-dir-btn');
+      if (btn) btn.textContent = '↓ Cao → Thấp';
+      updateAugmentPresetUI();
+
+      if (filtersChanged) {
+        scheduleAutoSolve(80);
+      } else {
+        sortCurrentResultsInPlace();
+        renderResults(false);
+        if (!state.lastSearchComplete) scheduleAutoSolve(120, false);
+      }
+
+      const toastMap = {
+        meta: '🏆 Chế độ Chuẩn Meta (0 Dư)',
+        bronze: '🥉 Chế độ Bronze for Life (0 Dư — tối đa hệ mốc Đồng)!',
+        trait_tracker: '🧭 Đã bật Trait Tracker Lv7 (0 Dư • 0 Mở khóa • 1–4v)!',
+        wide: '🌐 Chế độ Rộng / Wide (0 Dư — tối đa hệ thường cho Jazz / Stand United)!',
+        tall: '🗼 Chế độ Mốc Sâu / Tall (0 Dư — ưu tiên kích bậc cao Vertical)!'
+      };
+      showToast(toastMap[presetId] || 'Đã đổi mục tiêu tìm kiếm.', 'info');
+    }
+
+    function syncAugmentPresetFromSort() {
+      if (state.activeAugmentPreset === 'trait_tracker' && state.sortBy === 'traits_regular') {
+        updateAugmentPresetUI();
+        return;
+      }
+      if (state.sortBy === 'meta_score') state.activeAugmentPreset = 'meta';
+      else if (state.sortBy === 'bronze_count') state.activeAugmentPreset = 'bronze';
+      else if (state.sortBy === 'traits_regular') state.activeAugmentPreset = 'wide';
+      else if (state.sortBy === 'tall_score') state.activeAugmentPreset = 'tall';
+      else state.activeAugmentPreset = '';
+      updateAugmentPresetUI();
+    }
+
     function onSortChange() {
       const sel = document.getElementById('sort-by-select');
       const prevSort = state.sortBy;
@@ -3378,6 +3586,7 @@
         state.sortDir = 'desc';
         if (btn) btn.textContent = '↓ Cao → Thấp';
       }
+      syncAugmentPresetFromSort();
       sortCurrentResultsInPlace();
       renderResults(false);
       if (!state.lastSearchComplete) scheduleAutoSolve(220, false);
@@ -3455,13 +3664,16 @@
       for (let i = 0; i < numTraits; i++) traitToIdx.set(allTraits[i], i);
       const kdaIdx = traitToIdx.get('K/DA');
 
-      // Bảng tra cứu O(1) cho mốc kích hoạt & số tướng cần thêm
+      // Bảng tra cứu O(1) cho mốc kích hoạt, bậc Đồng & số tướng cần thêm
       const MAX_CNT = 32;
       const needTable = new Int8Array(numRegular * MAX_CNT);
       const tierTable = new Int8Array(numRegular * MAX_CNT);
+      const bronzeTable = new Int8Array(numRegular * MAX_CNT);
+      const traitMaxDepth = new Int8Array(numRegular);
       for (let tr = 0; tr < numRegular; tr++) {
-        if (tr === kdaIdx) continue;
         const bps = traitBreakpoints[allTraits[tr]] || [1];
+        traitMaxDepth[tr] = bps.length;
+        if (tr === kdaIdx) continue;
         const base = tr << 5;
         for (let cnt = 1; cnt < MAX_CNT; cnt++) {
           let exactIdx = -1;
@@ -3473,6 +3685,7 @@
           if (exactIdx !== -1) {
             needTable[base + cnt] = 0;
             tierTable[base + cnt] = exactIdx + 1;
+            if (exactIdx === 0 && bps.length >= 2) bronzeTable[base + cnt] = 1;
           } else if (nextBp !== -1) {
             needTable[base + cnt] = nextBp - cnt;
             tierTable[base + cnt] = 0;
@@ -3531,6 +3744,7 @@
         let regMask = 0;
         let originCount = 0;
         let classCount = 0;
+        let tallPotential = 0;
         let isKda = false;
         for (let i = 0; i < traitList.length; i++) {
           const idx = traitToIdx.get(traitList[i]);
@@ -3538,6 +3752,7 @@
           arr.push(idx);
           if (idx < numRegular) {
             regMask |= (1 << idx);
+            tallPotential += traitMaxDepth[idx];
             if (idx < numOrigins) originCount++;
             else classCount++;
             if (idx === kdaIdx) isKda = true;
@@ -3550,6 +3765,7 @@
           extraOrigins: originCount > 1 ? originCount - 1 : 0,
           classCount,
           regTraitCount: originCount + classCount,
+          tallPotential,
           isKda
         };
       }
@@ -3841,6 +4057,8 @@
       function compareTeams(a, b) {
         let diff = 0;
         if (sortBy === 'meta_score') diff = a.metaScore - b.metaScore;
+        else if (sortBy === 'bronze_count') diff = a.bronzeCount - b.bronzeCount;
+        else if (sortBy === 'tall_score') diff = a.tallScore - b.tallScore;
         else if (sortBy === 'unlock_count') diff = a.unlockCount - b.unlockCount;
         else if (sortBy === 'traits_regular') diff = a.regularActiveCount - b.regularActiveCount;
         else if (sortBy === 'cost_total') diff = a.totalCost - b.totalCost;
@@ -4069,6 +4287,7 @@
               extraOrigins: comp.extraOrigins,
               classCount: comp.classCount,
               regTraitCount: comp.regTraitCount,
+              tallPotential: comp.tallPotential,
               isKda: comp.isKda ? 1 : 0
             });
           }
@@ -4101,7 +4320,16 @@
               ? (a.kdaMaxAdd - b.kdaMaxAdd) || (b.traitIds.length - a.traitIds.length)
               : (b.kdaMaxAdd - a.kdaMaxAdd) || (b.traitIds.length - a.traitIds.length);
           }
-          if (sortBy === 'traits_regular') return (b.regTraitCount - a.regTraitCount) || (b.cost - a.cost);
+          if (sortBy === 'bronze_count' || sortBy === 'traits_regular') {
+            return sortDir === 'asc'
+              ? (a.regTraitCount - b.regTraitCount) || (a.cost - b.cost)
+              : (b.regTraitCount - a.regTraitCount) || (b.cost - a.cost);
+          }
+          if (sortBy === 'tall_score' || sortBy === 'tier_score') {
+            return sortDir === 'asc'
+              ? (a.tallPotential - b.tallPotential) || (a.regTraitCount - b.regTraitCount)
+              : (b.tallPotential - a.tallPotential) || (b.regTraitCount - a.regTraitCount) || (b.cost - a.cost);
+          }
           return (b.traitIds.length - a.traitIds.length) || (b.cost - a.cost);
         });
 
@@ -4262,13 +4490,18 @@
             let totalActiveCount = 0;
             let regularActiveCount = 0;
             let tierScore = 0;
+            let tallScore = 0;
+            let bronzeCount = 0;
             let kdaTotalStars = 0;
 
             if (kMax > 0) {
               if (!hasValidKdaBp(kMin, kMax, minKdaRequired)) return;
               kdaTotalStars = getTargetKdaBpInRange(kMin, kMax, minKdaRequired, kBase);
               const kIdx = kdaBreakpoints.indexOf(kdaTotalStars);
-              tierScore += (kIdx >= 0 ? kIdx + 1 : 1);
+              const kTier = kIdx >= 0 ? kIdx + 1 : 1;
+              tierScore += kTier;
+              tallScore += kTier * kTier;
+              if (kIdx === 0 && kdaBreakpoints.length >= 2) bronzeCount++;
               totalActiveCount++;
               regularActiveCount++;
             }
@@ -4277,11 +4510,14 @@
               if (tr === kdaIdx) continue;
               const cnt = counts[tr];
               if (cnt === 0) continue;
-              const tier = cnt < MAX_CNT ? tierTable[(tr << 5) + cnt] : 0;
+              const off = (tr << 5) + cnt;
+              const tier = cnt < MAX_CNT ? tierTable[off] : 0;
               if (tier === 0) return;
               totalActiveCount++;
               regularActiveCount++;
               tierScore += tier;
+              tallScore += tier * tier;
+              if (cnt < MAX_CNT) bronzeCount += bronzeTable[off];
             }
             for (let tr = numRegular; tr < numTraits; tr++) {
               if (counts[tr] > 0) totalActiveCount++;
@@ -4306,6 +4542,8 @@
                 totalActiveCount,
                 regularActiveCount,
                 tierScore,
+                tallScore,
+                bronzeCount,
                 highCostCount: curHighCost,
                 tankCount: curTank,
                 dmgCount: curDmg,
@@ -5371,12 +5609,25 @@
 
     function resetAllFilters() {
       state.activeMetaId = '';
+      state.activeAugmentPreset = 'meta';
+      savedPreTrackerConfig = null;
       compiledMetaCache = null;
       state.includeIds.clear();
       state.excludeIds.clear();
       state.mustTraits = {};
       state.emblems = {};
       state.allowedCosts = new Set(ALL_COSTS);
+      state.unlockMode = 'smart';
+      state.sortBy = 'meta_score';
+      state.sortDir = 'desc';
+      const uEl = document.getElementById('unlock-mode-select');
+      if (uEl) uEl.value = 'smart';
+      updateUnlockModeDesc();
+      const sortEl = document.getElementById('sort-by-select');
+      if (sortEl) sortEl.value = 'meta_score';
+      const sortBtn = document.getElementById('sort-dir-btn');
+      if (sortBtn) sortBtn.textContent = '↓ Cao → Thấp';
+      updateAugmentPresetUI();
       document.getElementById('filter-slots').value = '8';
       document.getElementById('filter-tank').value = 'any';
       document.getElementById('filter-dmg').value = 'any';
@@ -5426,13 +5677,31 @@
         `;
       }).join('');
 
-      const regTraitsHtml = team.activeRegular.map(t => `
-        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-500/15 border border-amber-500/35 text-amber-200 text-[11px] font-semibold">
-          ${renderTraitIcon(t.trait, 'w-3.5 h-3.5')}
-          <strong class="text-amber-400">${t.count}${t.trait === 'K/DA' ? '★' : ''}</strong>
-          <span>${t.trait}</span>
-        </span>
-      `).join('');
+      const regTraitsHtml = team.activeRegular.map(t => {
+        const rank = t.tierRank || 1;
+        const chipCls = rank >= 4
+          ? 'bg-fuchsia-500/20 border-fuchsia-400/65 text-fuchsia-100'
+          : rank === 3
+            ? 'bg-yellow-500/20 border-yellow-400/65 text-yellow-200'
+            : rank === 2
+              ? 'bg-slate-500/25 border-slate-300/55 text-slate-100'
+              : 'bg-amber-900/35 border-amber-600/55 text-amber-200';
+        const cntCls = rank >= 4
+          ? 'text-fuchsia-300'
+          : rank === 3
+            ? 'text-yellow-300'
+            : rank === 2
+              ? 'text-slate-200'
+              : 'text-amber-400';
+        const tierLabel = rank >= 4 ? 'Kim Cương' : (rank === 3 ? 'Vàng' : (rank === 2 ? 'Bạc' : 'Đồng'));
+        return `
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border text-[11px] font-semibold ${chipCls}" title="${escapeAttr(`${t.trait} — Bậc ${tierLabel}`)}">
+            ${renderTraitIcon(t.trait, 'w-3.5 h-3.5')}
+            <strong class="${cntCls}">${t.count}${t.trait === 'K/DA' ? '★' : ''}</strong>
+            <span>${t.trait}</span>
+          </span>
+        `;
+      }).join('');
 
       const uniqTraitsHtml = team.activeUnique.map(t => `
         <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-sky-500/15 border border-sky-500/30 text-sky-200 text-[11px] font-medium">
@@ -5457,6 +5726,12 @@
       const unlockCountBadge = team.unlockCount > 0
         ? `<span class="px-1.5 py-0.5 rounded-md ${team.unlockFeasible ? 'bg-amber-950/70 border border-amber-500/35 text-amber-200' : 'bg-rose-950/70 border border-rose-500/45 text-rose-200'} text-[10px] font-bold" title="${escapeAttr((team.unlockDetails || []).map(u => `${u.name}: ${u.ok ? 'Tự mở được' : u.reason}`).join(' | '))}">🔓 ${team.unlockCount} mở khóa</span>`
         : `<span class="px-1.5 py-0.5 rounded-md bg-emerald-950/60 border border-emerald-500/30 text-emerald-300 text-[10px] font-bold">0 mở khóa</span>`;
+      const bronzeBadge = (state.sortBy === 'bronze_count' || (team.bronzeCount || 0) >= 6)
+        ? `<span class="px-1.5 py-0.5 rounded-md bg-amber-900/45 border border-amber-600/60 text-amber-200 text-[10px] font-extrabold" title="Số tộc/hệ kích mốc Đồng (Lõi Bronze for Life)">🥉 ${team.bronzeCount} Đồng</span>`
+        : '';
+      const tallBadge = state.sortBy === 'tall_score'
+        ? `<span class="px-1.5 py-0.5 rounded-md bg-fuchsia-950/70 border border-fuchsia-400/55 text-fuchsia-200 text-[10px] font-extrabold" title="Điểm độ sâu Vertical (Tall)">🗼 Sâu ${team.tallScore}</span>`
+        : '';
 
       return `
         <article class="result-card rounded-2xl bg-tft-card border border-tft-border p-3 space-y-2.5 animate-fade-up">
@@ -5469,6 +5744,8 @@
               ${renderDmgProfileBadge(team.dmgProfile)}
               ${metaBadgeHtml}
               ${metaScoreBadge}
+              ${bronzeBadge}
+              ${tallBadge}
               ${unlockCountBadge}
               <span class="text-slate-300 font-semibold">${team.totalActiveCount} Hệ</span>
               <span class="text-slate-500">•</span>
