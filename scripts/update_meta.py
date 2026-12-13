@@ -136,7 +136,10 @@ def map_riot_unit_name(character_id: str, participant_traits: list[dict] | None 
                 if not isinstance(tr, dict) or int(tr.get("num_units", 0)) <= 0:
                     continue
                 tkey = compact_key(str(tr.get("name", "")))
-                if "truedamage" in tkey or "freestyle" in tkey:
+                # Freestyle là hệ độc quyền chỉ riêng Akali (True Damage) sở hữu
+                if "freestyle" in tkey:
+                    return "Akali (True Damage)"
+                if "truedamage" in tkey:
                     has_td = True
                 elif "kda" in tkey:
                     has_kda = True

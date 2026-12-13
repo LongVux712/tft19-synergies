@@ -2329,6 +2329,12 @@
       return true;
     }
 
+    function isMetaUpdateNewer(curMeta, nextMeta) {
+      const curTime = Date.parse(curMeta?.updatedAt || '') || 0;
+      const nextTime = Date.parse(nextMeta?.updatedAt || '') || 0;
+      return nextTime > curTime || (nextTime === curTime && nextMeta?.patch !== curMeta?.patch);
+    }
+
     async function syncMetaFromUrl(url, silent = false) {
       const targetUrl = String(url || '').trim();
       if (!isAllowedMetaUrl(targetUrl)) {
@@ -2343,10 +2349,7 @@
         if (!valid) throw new Error('JSON thiếu danh sách bài meta hợp lệ');
 
         if (silent) {
-          const curTime = Date.parse(activeMetaData.updatedAt || '') || 0;
-          const nextTime = Date.parse(valid.updatedAt || '') || 0;
-          const isNewer = nextTime > curTime || valid.patch !== activeMetaData.patch;
-          if (!isNewer) return false;
+          if (!isMetaUpdateNewer(activeMetaData, valid)) return false;
           applyMetaData(valid, true);
           updateMetaModalStatus();
           scheduleAutoSolve(120);
@@ -2393,9 +2396,7 @@
             if (!json) return;
             const valid = validateMetaData(json);
             if (!valid) return;
-            const curTime = Date.parse(activeMetaData.updatedAt || '') || 0;
-            const nextTime = Date.parse(valid.updatedAt || '') || 0;
-            if (nextTime > curTime || valid.patch !== activeMetaData.patch) {
+            if (isMetaUpdateNewer(activeMetaData, valid)) {
               applyMetaData(valid, false);
               scheduleAutoSolve(120);
             }
