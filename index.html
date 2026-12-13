@@ -697,8 +697,8 @@
         <div class="rounded-2xl bg-gradient-to-r from-amber-950/35 via-tft-panel to-rose-950/25 border border-amber-500/35 p-3 space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2 flex-wrap">
-              <span class="px-2 py-0.5 rounded-md bg-amber-500/20 border border-amber-400/40 text-amber-200 text-[11px] font-extrabold">🔥 BÀI META</span>
-              <span class="text-xs text-slate-200 font-semibold">Giữ Core Meta → Xoay Tròn Hệ 0 Dư</span>
+              <span class="px-2 py-0.5 rounded-md bg-amber-500/20 border border-amber-400/40 text-amber-200 text-[11px] font-extrabold">🔥 BÀI META &amp; 🦸 LÕI ANH HÙNG</span>
+              <span class="text-xs text-slate-200 font-semibold">Lọc Tier S/A/B/C &amp; Lõi Anh Hùng → 0 Dư</span>
               <span id="meta-patch-badge" class="px-1.5 py-0.5 rounded bg-slate-800/90 border border-tft-border text-[10px] font-bold text-emerald-300">Patch 19.1c</span>
             </div>
             <div class="flex items-center gap-1.5">
@@ -714,8 +714,9 @@
           </div>
 
           <div id="meta-bar-body" class="space-y-2">
+            <div id="meta-tier-filter-bar" class="flex flex-wrap items-center gap-1.5"></div>
             <div id="meta-preset-chips" class="flex flex-wrap gap-1.5"></div>
-            <div id="meta-active-detail" class="hidden pt-2 border-t border-tft-border/70 text-[11px] text-slate-300 space-y-1"></div>
+            <div id="meta-active-detail" class="hidden pt-2 border-t border-tft-border/70 text-[11px] text-slate-300 space-y-1.5"></div>
           </div>
         </div>
 
@@ -830,6 +831,9 @@
               <button type="button" onclick="clearBuilder()" class="px-2.5 py-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600/35 border border-rose-500/30 text-xs font-semibold text-rose-300 transition">Xóa bàn</button>
             </div>
           </div>
+
+          <!-- Hero Augment Quick Bar on Team Builder -->
+          <div id="builder-hero-aug-bar" class="rounded-xl bg-violet-950/30 border border-violet-500/35 p-2.5 space-y-1.5"></div>
 
           <!-- Front/Back Legend -->
           <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
@@ -1444,12 +1448,158 @@
       };
     }
 
-    // Dữ liệu Meta dự phòng (Patch 19.1c) nếu người dùng mở độc lập 1 file HTML không kèm meta-data.js
+    // 7 Lõi Nâng Cấp Anh Hùng (Hero Augments) chuẩn TFT Mùa 19
+    // Khi kích hoạt: tự đổi vai trò tướng Tank -> Carry (AD/AP), ghim chủ lực & tự xếp đúng hàng trên bàn 4x7
+    const HERO_AUGMENTS = [
+      {
+        id: 'hero-elise',
+        champ: 'Elise',
+        name: 'Vết Cắn',
+        enName: 'Bite Marks',
+        tier: 'Bạc',
+        role: 'dmg',
+        dmgType: 'ap',
+        roleLabel: 'Sát Thủ Phép (AP)',
+        posLine: 'flank',
+        level: 7,
+        core: ['Elise'],
+        minTank: 2,
+        minDmg: 2,
+        mustTraits: { 'Ionic Spark': 3 },
+        emblems: ['Ionic Spark', 'Hát Chính', 'Pháp Sư'],
+        items: ['Găng Bảo Thạch', 'Huyết Kiếm', 'Quyền Năng / Kiếm Súng'],
+        effect: 'Biến Elise thành Sát Thủ Phép, cắn cực đau (tăng mạnh lên Tank) và tự tái thi triển lên kẻ địch thấp máu nhất khi hạ gục.',
+        posTip: 'Xếp Hàng 1–2 lệch cánh (né Tank chính địch) để nhanh kết liễu mục tiêu yếu và kích tái thi triển liên tục.'
+      },
+      {
+        id: 'hero-kennen',
+        champ: 'Kennen',
+        name: 'Anh Chàng Sấm Sét',
+        enName: "He's Electric",
+        tier: 'Bạc',
+        role: 'dmg',
+        dmgType: 'ap',
+        roleLabel: 'Sát Thủ Phép (AP)',
+        posLine: 'flank',
+        level: 7,
+        core: ['Kennen'],
+        minTank: 2,
+        minDmg: 2,
+        mustTraits: { 'True Damage': 3 },
+        emblems: ['True Damage', 'Vệ Sĩ', 'Pháp Sư'],
+        items: ['Găng Bảo Thạch', 'Quyền Trượng / Shojin', 'Kiếm Súng Hextech'],
+        effect: 'Biến Kennen thành Sát Thủ Phép, vĩnh viễn cộng dồn Sát Thương Chuẩn vào kỹ năng mỗi khi hạ gục kẻ địch.',
+        posTip: 'Xếp Hàng 1–2 cùng cánh góc yếu đối phương để vét mạng tích Sát Thương Chuẩn sớm từ đầu trận.'
+      },
+      {
+        id: 'hero-lillia',
+        champ: 'Lillia',
+        name: 'Nhảy Múa Tung Tăng',
+        enName: "Dancin' n' Prancin'",
+        tier: 'Bạc',
+        role: 'dmg',
+        dmgType: 'ap',
+        roleLabel: 'Đấu Sĩ Phép (AP)',
+        posLine: 'flank',
+        level: 7,
+        core: ['Lillia'],
+        minTank: 2,
+        minDmg: 2,
+        mustTraits: { 'K/DA': 5 },
+        emblems: ['K/DA', 'Vệ Sĩ', 'Pháp Sư'],
+        items: ['Quyền Trượng Thiên Thần', 'Huyết Kiếm', 'Quyền Năng Khổng Lồ'],
+        effect: 'Biến Lillia thành Đấu Sĩ Phép cơ động, tung tăng khắp bàn đấu và cộng dồn sát thương phép theo thời gian giao tranh.',
+        posTip: 'Xếp Hàng 1–2 lệch cánh sau Tank chính (đứng trong ô K/DA đẹp) để sống lâu tích đủ Quyền Trượng.'
+      },
+      {
+        id: 'hero-olaf',
+        champ: 'Olaf',
+        name: 'Rìu Khúc Tột Đỉnh',
+        enName: 'Axe Crescendo',
+        tier: 'Bạc',
+        role: 'dmg',
+        dmgType: 'ad',
+        roleLabel: 'Xạ Thủ Đánh Xa (AD)',
+        posLine: 'backline',
+        level: 7,
+        core: ['Olaf'],
+        minTank: 3,
+        minDmg: 2,
+        mustTraits: { 'Pentakill': 3 },
+        emblems: ['Pentakill', 'Rock', 'Dũng Sĩ'],
+        items: ['Cuồng Đao Guinsoo', 'Diệt Khổng Lồ / Cuồng Cung', 'Áo Choàng Thủy Ngân'],
+        effect: 'Biến Olaf thành Xạ Thủ Vật Lý đánh xa, kỹ năng đơn mục tiêu cộng dồn sức mạnh vĩnh viễn sau mỗi lần tung chiêu.',
+        posTip: 'BẮT BUỘC xếp Hàng 4 góc hậu tuyến sau dàn Tank cứng (không để hàng 1 vì Olaf giờ là Xạ Thủ tầm xa!).'
+      },
+      {
+        id: 'hero-sett',
+        champ: 'Sett',
+        name: 'Cú Chốt',
+        enName: 'Punch Line',
+        tier: 'Bạc',
+        role: 'dmg',
+        dmgType: 'ad',
+        roleLabel: 'Đấu Sĩ Vật Lý (AD)',
+        posLine: 'flank',
+        level: 7,
+        core: ['Sett'],
+        minTank: 2,
+        minDmg: 2,
+        mustTraits: { 'Heartsteel': 3 },
+        emblems: ['Heartsteel', 'Hát Chính', 'Đồ Tể'],
+        items: ['Vô Cực Kiếm', 'Bàn Tay Công Lý', 'Móng Vuốt Sterak / Chùy Đoản Côn'],
+        effect: 'Biến Sett thành Đấu Sĩ Vật Lý với cú đấm hành quyết cực mạnh có khả năng hất bay kẻ địch.',
+        posTip: 'Xếp Hàng 1 lệch cánh đối diện cụm chủ lực/đấu sĩ địch để đấm xuyên tuyến trước và tránh bị sốc sớm.'
+      },
+      {
+        id: 'hero-annie',
+        champ: 'Annie',
+        name: 'Tibbers! Không Thấy Sân Khấu',
+        enName: "Tibbers! I Can't See the Stage",
+        tier: 'Vàng',
+        role: 'dmg',
+        dmgType: 'ap',
+        roleLabel: 'Thuật Sư Phép (AP)',
+        posLine: 'backline',
+        level: 8,
+        core: ['Annie', 'Tibbers'],
+        minTank: 2,
+        minDmg: 2,
+        mustTraits: { 'Ionic Spark': 3 },
+        emblems: ['Ionic Spark', 'Pháp Sư', 'Vệ Sĩ'],
+        items: ['Ngọn Giáo Shojin', 'Găng Bảo Thạch', 'Nanh Nashor / Quyền Trượng'],
+        effect: 'Mở khóa/triệu hồi Tibbers ngay và biến Annie thành Thuật Sư Phép nhảy lên lưng Tibbers mạnh nhất chiến đấu (có sẵn Thiêu Đốt/Giảm Hồi Máu).',
+        posTip: 'Xếp Tibbers ở Hàng 1 chính giữa cầm đồ thủ, đặt Annie ở Hàng 3–4 hậu tuyến an toàn.'
+      },
+      {
+        id: 'hero-renekton',
+        champ: 'Renekton',
+        name: 'Cứu Hộ Sẵn Sàng',
+        enName: 'Lifeguard on Duty',
+        tier: 'Vàng',
+        role: 'dmg',
+        dmgType: 'ad',
+        roleLabel: 'Đấu Sĩ Vật Lý (AD)',
+        posLine: 'flank',
+        level: 7,
+        core: ['Renekton'],
+        minTank: 2,
+        minDmg: 2,
+        mustTraits: { 'Beach Pop': 3 },
+        emblems: ['Beach Pop', 'Hát Chính', 'Dũng Sĩ'],
+        items: ['Huyết Kiếm', 'Quyền Năng Khổng Lồ', 'Móng Vuốt Sterak'],
+        effect: 'Biến Renekton thành Đấu Sĩ Vật Lý raid-boss: đầu trận "tắm nắng" rồi lao vào càn quét & bảo kê khi đồng minh gặp nguy hiểm.',
+        posTip: 'Xếp Hàng 1–2 (trong ô Beach Pop đẹp) cùng dàn Tank chia sát thương để Renekton tích Quyền Năng và quét giao tranh.'
+      }
+    ];
+    const HERO_AUGMENT_BY_ID = new Map(HERO_AUGMENTS.map(h => [h.id, h]));
+
+    // Dữ liệu Meta dự phòng (Patch 19.1c — đủ Tier S/A/B/C) nếu mở độc lập 1 file HTML không kèm meta-data.js
     const DEFAULT_META_DATA = {
       schemaVersion: 1,
       set: 'TFT Set 19 — Nhạc Hội Muôn Màu',
       patch: '19.1c',
-      updatedAt: '2026-12-12T20:00:00+07:00',
+      updatedAt: '2026-12-13T23:00:00+07:00',
       source: 'Mặc định tích hợp (Patch 19.1c)',
       comps: [
         { id: 'kayle-swiftstriker', name: 'Kayle Tốc Kích', tier: 'S', style: 'Fast 8', level: 8, avgPlace: 4.18, top4: 58.4, core: ['Kayle', 'Yorick', 'Bard'], minTank: 3, minDmg: 2, mustTraits: { 'Tốc Kích': 2 }, emblems: ['Đồ Tể', 'Jazz', 'Pentakill'], note: 'Giữ lõi Kayle + Yorick + Bard, các slot còn lại xoay tròn hệ đủ Tank tuyến đầu & Tốc Kích.' },
@@ -1461,7 +1611,16 @@
         { id: 'gufeng-xayah', name: 'Cổ Phong Xayah', tier: 'A', style: 'Fast 8', level: 8, avgPlace: 4.36, top4: 54.2, core: ['Xayah', 'Ngộ Không'], minTank: 3, minDmg: 2, mustTraits: { 'Cổ Phong': 2 }, emblems: ['Hitmaker', 'Cổ Phong', 'Phi Thường'], note: 'Giữ Xayah trên sân tự mở khóa Ngộ Không / Janna / Lee Sin, cực dễ xoay đội hình tròn hệ.' },
         { id: 'ionicspark-jinx', name: 'Ionic Spark Jinx', tier: 'A', style: 'Fast 8', level: 8, avgPlace: 4.39, top4: 53.5, core: ['Jinx', 'Shyvana', 'Annie'], minTank: 3, minDmg: 2, mustTraits: { 'Ionic Spark': 3 }, emblems: ['Ionic Spark', 'Hitmaker', 'Hát Chính'], note: 'Annie + Shyvana + Jinx tự đáp ứng mở khóa Tibbers/Jinx/Gwen, đủ chống chịu lẫn sát thương.' },
         { id: 'heartsteel-yone', name: 'Heartsteel Yone / Alune', tier: 'A', style: 'Fast 8', level: 8, avgPlace: 4.41, top4: 53.0, core: ['Yone', 'Alune', "K'Sante"], minTank: 2, minDmg: 2, mustTraits: { 'Heartsteel': 3 }, emblems: ['Heartsteel', 'Đồ Tể', 'Quản Lý'], note: 'Alune + Yone 2★ tự mở khóa Aphelios ở cấp 8+, dễ ghép thêm Vệ Sĩ/Đồ Tể/Quản Lý.' },
-        { id: 'rock-vayne', name: 'Rock Vayne / Swain', tier: 'A', style: 'Fast 8', level: 8, avgPlace: 4.43, top4: 52.6, core: ['Vayne', 'Swain', 'Locke'], minTank: 2, minDmg: 3, mustTraits: { 'Rock': 3 }, emblems: ['Rock', 'Xạ Thuật Sư', 'Hát Chính'], note: 'Swain tuyến đầu kết hợp Vayne + Locke giữ khung Rock ổn định giữa và cuối trận.' }
+        { id: 'rock-vayne', name: 'Rock Vayne / Swain', tier: 'A', style: 'Fast 8', level: 8, avgPlace: 4.43, top4: 52.6, core: ['Vayne', 'Swain', 'Locke'], minTank: 2, minDmg: 3, mustTraits: { 'Rock': 3 }, emblems: ['Rock', 'Xạ Thuật Sư', 'Hát Chính'], note: 'Swain tuyến đầu kết hợp Vayne + Locke giữ khung Rock ổn định giữa và cuối trận.' },
+        { id: 'illbeats-draven', name: 'Illbeats Draven Reroll', tier: 'B', style: 'Reroll Lv7', level: 7, avgPlace: 4.49, top4: 51.2, core: ['Draven', 'Braum', 'Illaoi'], minTank: 2, minDmg: 2, mustTraits: { 'Illbeats': 3 }, emblems: ['Illbeats', 'Xạ Thuật Sư', 'Dũng Sĩ'], note: 'Bài 3 vàng ít bị tranh: roll Draven + Braum 3★ ở Cấp 7, kẹp thêm Xạ Thuật Sư/Dũng Sĩ tròn hệ.' },
+        { id: 'emo-viego-slayer', name: 'Emo Đồ Tể Viego', tier: 'B', style: 'Reroll Lv7–8', level: 8, avgPlace: 4.52, top4: 50.6, core: ['Viego', 'Amumu'], minTank: 2, minDmg: 2, mustTraits: { 'Đồ Tể': 2 }, emblems: ['Đồ Tể', 'Pentakill', 'Biên Đạo'], note: 'Ít người tranh: Amumu (đứng tách 1 mình) + Viego 3★ kẹp Đồ Tể/Pentakill; nếu có Ấn Đồ Tể đẩy thẳng mốc 4 Đồ Tể.' },
+        { id: 'pentakill-vertical', name: 'Pentakill Karthus / Yorick', tier: 'B', style: 'Fast 8', level: 8, avgPlace: 4.55, top4: 49.8, core: ['Karthus', 'Viego', 'Yorick'], minTank: 2, minDmg: 2, mustTraits: { 'Pentakill': 3 }, emblems: ['Pentakill', 'Pháp Sư', 'Đồ Tể'], note: 'Khung Pentakill ít bị tranh chủ lực Karthus/Viego, xoay tròn hệ cực dễ (thêm Ấn Pentakill đẩy thẳng mốc 5).' },
+        { id: 'hyperpop-reroll', name: 'Hyperpop Ziggs / Tristana', tier: 'B', style: 'Reroll Lv7–8', level: 8, avgPlace: 4.57, top4: 49.3, core: ['Tristana', 'Ziggs', 'Kobuko'], minTank: 2, minDmg: 2, mustTraits: { 'Hyperpop': 3 }, emblems: ['Hyperpop', 'Hitmaker', 'Pháp Sư'], note: 'Bài nhịp độ nhanh ít bị tranh, Ziggs tự mở Kobuko và khung Hyperpop mở sẵn Teemo 5v.' },
+        { id: 'jazz-bard-reroll', name: 'Bard Jazz Reroll', tier: 'B', style: 'Reroll Lv7', level: 7, avgPlace: 4.59, top4: 48.9, core: ['Bard', 'Lucian', 'Galio'], minTank: 2, minDmg: 2, mustTraits: { 'Jazz': 3 }, emblems: ['Jazz', 'Tốc Kích', 'Hitmaker'], note: 'Lõi 3 Jazz cực dễ kẹp nhiều tộc/hệ tròn ở Cấp 7 để roll Bard + Galio 3★ không đụng hàng.' },
+        { id: 'arcanist-annie-karthus', name: 'Pháp Sư Annie / Karthus', tier: 'C', style: 'Reroll Lv7–8', level: 8, avgPlace: 4.68, top4: 46.8, core: ['Annie', 'Karthus'], minTank: 2, minDmg: 2, mustTraits: { 'Pháp Sư': 2 }, emblems: ['Pháp Sư', 'Ionic Spark', 'Pentakill'], note: 'Bài dị Tier C cực ít tranh: Annie có sẵn Thiêu Đốt/Giảm Hồi Máu và mở Tibbers, đi cùng Karthus xả sát thương phép.' },
+        { id: 'edm-jax-vi', name: 'EDM Jax / Vi Càn Lướt', tier: 'C', style: 'Fast 8', level: 8, avgPlace: 4.72, top4: 45.9, core: ['Jax', 'Vi'], minTank: 3, minDmg: 2, mustTraits: { 'EDM': 2, 'Dũng Sĩ': 4 }, emblems: ['Dũng Sĩ', 'Tốc Kích', 'Vệ Sĩ'], note: 'Cặp EDM độc lạ Jax + Vi kèm 4 Dũng Sĩ siêu trâu, ít bị tranh và dễ kẹp chủ lực tuyến sau.' },
+        { id: 'rnb-mel-rell', name: 'R&B Mel / Rell Pháp Sư', tier: 'C', style: 'Fast 8', level: 8, avgPlace: 4.75, top4: 45.2, core: ['Mel', 'Rell'], minTank: 2, minDmg: 2, mustTraits: { 'R&B': 2, 'Pháp Sư': 2 }, emblems: ['Pháp Sư', 'R&B', 'Cổ Điển'], note: 'Khung 2 R&B độc lạ ít ai tranh Mel/Rell, lấy Rell làm tanker chống chịu cho Mel + Pháp Sư xả chiêu.' },
+        { id: 'renegade-samira-aurora', name: 'Ngoại Đạo Samira / Aurora', tier: 'C', style: 'Fast 8', level: 8, avgPlace: 4.78, top4: 44.6, core: ['Samira', 'Aurora'], minTank: 2, minDmg: 3, mustTraits: { 'Ngoại Đạo': 2 }, emblems: ['Ngoại Đạo', 'Xạ Thuật Sư', 'Cổ Điển'], note: 'Bài dồn sát thương Ngoại Đạo ít bị tranh, đánh tốt khi ra sớm Samira 3★ + Aurora đồ hỗn hợp AD+AP.' }
       ],
       carryWeights: {
         'Kayle': 12, 'Ashe': 11, 'Jhin': 11, 'Zeri': 11, 'Vladimir': 10, 'Ahri': 10, 'Xayah': 10,
@@ -1496,6 +1655,8 @@
       kdaTargetMode: 'realistic',
       unlockMode: 'smart',
       activeMetaId: '',
+      metaTierFilter: 'all',
+      activeHeroAugmentId: '',
       activeAugmentPreset: 'meta',
       includeIds: new Set(),
       excludeIds: new Set(),
@@ -2631,6 +2792,15 @@
       showToast(`Đã khôi phục Meta mặc định (Patch ${activeMetaData.patch}).`, 'info');
     }
 
+    function getActiveHeroAugment() {
+      return state.activeHeroAugmentId ? (HERO_AUGMENT_BY_ID.get(state.activeHeroAugmentId) || null) : null;
+    }
+
+    function setMetaTierFilter(tier) {
+      state.metaTierFilter = tier || 'all';
+      renderMetaPresetBar();
+    }
+
     function renderMetaPresetBar() {
       const patchBadge = document.getElementById('meta-patch-badge');
       if (patchBadge) {
@@ -2639,37 +2809,135 @@
       }
       const clearBtn = document.getElementById('btn-clear-meta');
       if (clearBtn) {
-        if (state.activeMetaId) clearBtn.classList.remove('hidden');
+        if (state.activeMetaId || state.activeHeroAugmentId) clearBtn.classList.remove('hidden');
         else clearBtn.classList.add('hidden');
       }
 
-      const chipsEl = document.getElementById('meta-preset-chips');
-      if (chipsEl) {
-        chipsEl.innerHTML = (activeMetaData.comps || []).map(comp => {
-          const active = state.activeMetaId === comp.id;
-          const leadChamp = CHAMP_BY_NAME.get(comp.core[0]);
-          const tierCls = comp.tier === 'S'
-            ? 'bg-rose-500/25 text-rose-200 border-rose-400/50'
-            : 'bg-amber-500/20 text-amber-200 border-amber-400/40';
+      const comps = activeMetaData.comps || [];
+      const tierCounts = { S: 0, A: 0, B: 0, C: 0 };
+      comps.forEach(c => {
+        if (tierCounts[c.tier] !== undefined) tierCounts[c.tier]++;
+      });
+
+      const filterBarEl = document.getElementById('meta-tier-filter-bar');
+      if (filterBarEl) {
+        const tabs = [
+          { k: 'all', label: `Tất cả (${comps.length})`, actCls: 'bg-amber-500 text-slate-950 border-amber-400' },
+          { k: 'S', label: `Tier S (${tierCounts.S})`, actCls: 'bg-rose-500/30 text-rose-100 border-rose-400/70' },
+          { k: 'A', label: `Tier A (${tierCounts.A})`, actCls: 'bg-amber-500/30 text-amber-100 border-amber-400/70' },
+          { k: 'B', label: `Tier B (${tierCounts.B})`, actCls: 'bg-sky-500/30 text-sky-100 border-sky-400/70' },
+          { k: 'C', label: `Tier C (${tierCounts.C})`, actCls: 'bg-teal-500/30 text-teal-100 border-teal-400/70' },
+          { k: 'hero', label: `🦸 Lõi Anh Hùng (${HERO_AUGMENTS.length})`, actCls: 'bg-violet-500/35 text-violet-100 border-violet-400/80' }
+        ];
+        filterBarEl.innerHTML = tabs.map(t => {
+          const isAct = state.metaTierFilter === t.k;
           return `
-            <button type="button" onclick="selectMetaPreset('${escapeAttr(comp.id)}')"
-              class="inline-flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-xl border text-xs font-semibold transition ${active ? 'bg-amber-500/25 border-amber-400 text-white ring-1 ring-amber-400/60 shadow-md shadow-amber-500/10' : 'bg-slate-900/90 border-tft-border text-slate-200 hover:border-amber-500/55 hover:bg-slate-800/90'}">
-              ${leadChamp ? renderChampAvatar(leadChamp, 'w-5 h-5', 'rounded-md', 'border', 'text-[8px]') : ''}
-              <span class="px-1 py-0.2 rounded border text-[9px] font-black leading-tight ${tierCls}">${escapeHtml(comp.tier)}</span>
-              <span class="truncate max-w-[140px]">${escapeHtml(comp.name)}</span>
-              <span class="text-[10px] text-slate-400 font-medium">Lv${comp.level}</span>
+            <button type="button" data-tier-tab="${t.k}" onclick="setMetaTierFilter('${t.k}')"
+              class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${isAct ? t.actCls : 'bg-slate-950/80 border-tft-border text-slate-300 hover:text-white hover:border-slate-500'}">
+              ${t.label}
             </button>
           `;
         }).join('');
       }
 
+      const chipsEl = document.getElementById('meta-preset-chips');
+      if (chipsEl) {
+        if (state.metaTierFilter === 'hero') {
+          chipsEl.innerHTML = HERO_AUGMENTS.map(ha => {
+            const active = state.activeHeroAugmentId === ha.id;
+            const c = CHAMP_BY_NAME.get(ha.champ);
+            const tierCls = ha.tier === 'Vàng'
+              ? 'bg-amber-500/25 text-amber-200 border-amber-400/55'
+              : 'bg-slate-500/25 text-slate-100 border-slate-300/50';
+            return `
+              <button type="button" onclick="selectHeroAugment('${escapeAttr(ha.id)}')"
+                title="${escapeAttr(`${ha.name} (${ha.enName}) — ${ha.effect}`)}"
+                class="inline-flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-xl border text-xs font-semibold transition ${active ? 'bg-violet-500/30 border-violet-400 text-white ring-1 ring-violet-400/70 shadow-md shadow-violet-500/15' : 'bg-slate-900/90 border-tft-border text-slate-200 hover:border-violet-400/60 hover:bg-slate-800/90'}">
+                ${c ? renderChampAvatar(c, 'w-5 h-5', 'rounded-md', 'border', 'text-[8px]') : ''}
+                <span class="px-1 py-0.2 rounded border text-[9px] font-black leading-tight ${tierCls}">${escapeHtml(ha.tier)}</span>
+                <span class="truncate max-w-[175px]">${escapeHtml(ha.champ)} • ${escapeHtml(ha.name)}</span>
+                <span class="text-[10px] font-bold ${ha.dmgType === 'ad' ? 'text-orange-300' : 'text-violet-300'}">${ha.dmgType.toUpperCase()}</span>
+              </button>
+            `;
+          }).join('');
+        } else {
+          const visibleComps = state.metaTierFilter === 'all'
+            ? comps
+            : comps.filter(c => c.tier === state.metaTierFilter);
+          if (visibleComps.length === 0) {
+            chipsEl.innerHTML = `<span class="text-xs text-slate-400 italic">Chưa có bài Meta ở bậc ${escapeHtml(state.metaTierFilter)}.</span>`;
+          } else {
+            chipsEl.innerHTML = visibleComps.map(comp => {
+              const active = state.activeMetaId === comp.id;
+              const leadChamp = CHAMP_BY_NAME.get(comp.core[0]);
+              const tierCls = comp.tier === 'S'
+                ? 'bg-rose-500/25 text-rose-200 border-rose-400/50'
+                : comp.tier === 'A'
+                  ? 'bg-amber-500/20 text-amber-200 border-amber-400/40'
+                  : comp.tier === 'B'
+                    ? 'bg-sky-500/20 text-sky-200 border-sky-400/45'
+                    : 'bg-teal-500/20 text-teal-200 border-teal-400/45';
+              return `
+                <button type="button" onclick="selectMetaPreset('${escapeAttr(comp.id)}')"
+                  class="inline-flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-xl border text-xs font-semibold transition ${active ? 'bg-amber-500/25 border-amber-400 text-white ring-1 ring-amber-400/60 shadow-md shadow-amber-500/10' : 'bg-slate-900/90 border-tft-border text-slate-200 hover:border-amber-500/55 hover:bg-slate-800/90'}">
+                  ${leadChamp ? renderChampAvatar(leadChamp, 'w-5 h-5', 'rounded-md', 'border', 'text-[8px]') : ''}
+                  <span class="px-1 py-0.2 rounded border text-[9px] font-black leading-tight ${tierCls}">${escapeHtml(comp.tier)}</span>
+                  <span class="truncate max-w-[155px]">${escapeHtml(comp.name)}</span>
+                  <span class="text-[10px] text-slate-400 font-medium">Lv${comp.level}</span>
+                </button>
+              `;
+            }).join('');
+          }
+        }
+      }
+
       const detailEl = document.getElementById('meta-active-detail');
       if (detailEl) {
-        const activeComp = (activeMetaData.comps || []).find(c => c.id === state.activeMetaId);
-        if (!activeComp) {
-          detailEl.classList.add('hidden');
-          detailEl.innerHTML = '';
-        } else {
+        const activeHero = getActiveHeroAugment();
+        const activeComp = comps.find(c => c.id === state.activeMetaId);
+        if (activeHero) {
+          const coreBadges = activeHero.core.map(n => {
+            const c = CHAMP_BY_NAME.get(n);
+            return c
+              ? `<span class="inline-flex items-center gap-1 pl-0.5 pr-1.5 py-0.5 rounded-md bg-violet-500/25 border border-violet-400/50 text-violet-100 text-[10px] font-bold">${renderChampAvatar(c, 'w-4 h-4', 'rounded', 'border', 'text-[7px]')}<span>${escapeHtml(c.name)}</span></span>`
+              : '';
+          }).join('');
+          const emblemsHtml = (activeHero.emblems && activeHero.emblems.length > 0)
+            ? `
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-sky-300 font-bold">🏅 Ấn hợp bài:</span>
+                ${activeHero.emblems.map(tr => `
+                  <button type="button" data-val="${escapeAttr(tr)}" onclick="addEmblemByName(this.dataset.val)"
+                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-500/15 hover:bg-sky-500/30 border border-sky-500/40 text-sky-200 text-[10px] font-semibold transition">
+                    ${renderTraitIcon(tr, 'w-3 h-3')}
+                    <span>+1 ${escapeHtml(tr)}</span>
+                  </button>
+                `).join('')}
+              </div>
+            `
+            : '';
+          detailEl.classList.remove('hidden');
+          detailEl.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded-md bg-violet-600/35 border border-violet-400/60 text-violet-100 text-[10px] font-extrabold">🦸 LÕI ANH HÙNG (${escapeHtml(activeHero.tier)})</span>
+                <strong class="text-white text-xs">${escapeHtml(activeHero.name)} (${escapeHtml(activeHero.enName)})</strong>
+                <span class="px-1.5 py-0.5 rounded bg-slate-800 border border-tft-border text-[10px] font-bold ${activeHero.dmgType === 'ad' ? 'text-orange-300' : 'text-violet-300'}">⚔️ ${escapeHtml(activeHero.roleLabel)}</span>
+                ${coreBadges}
+              </div>
+              <button type="button" onclick="loadHeroAugmentTopTeamToBuilder()"
+                class="px-2.5 py-1 rounded-lg bg-violet-500/25 hover:bg-violet-500/40 border border-violet-400/55 text-violet-100 text-[10px] font-extrabold transition">
+                ⬡ Xếp bài Top 1 lên Bàn Cờ
+              </button>
+            </div>
+            <p class="text-[11px] text-slate-200 leading-snug">✨ <strong>Hiệu ứng:</strong> ${escapeHtml(activeHero.effect)}</p>
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
+              <span class="text-amber-200"><strong>🛡️ Đồ chuẩn:</strong> ${escapeHtml(activeHero.items.join(' • '))}</span>
+              <span class="text-cyan-200"><strong>⬡ Vị trí 4×7:</strong> ${escapeHtml(activeHero.posTip)}</span>
+            </div>
+            ${emblemsHtml}
+          `;
+        } else if (activeComp) {
           const coreBadges = activeComp.core.map(n => {
             const c = CHAMP_BY_NAME.get(n);
             return c
@@ -2677,6 +2945,7 @@
               : '';
           }).join('');
           const statsStr = [
+            `Tier ${activeComp.tier}`,
             activeComp.avgPlace ? `Avg #${activeComp.avgPlace.toFixed(2)}` : '',
             activeComp.top4 ? `Top4 ${activeComp.top4.toFixed(1)}%` : '',
             `🛡️≥${activeComp.minTank}`,
@@ -2707,8 +2976,166 @@
             ${emblemsHtml}
             ${activeComp.note ? `<p class="text-[11px] text-slate-300 leading-snug">${escapeHtml(activeComp.note)}</p>` : ''}
           `;
+        } else {
+          detailEl.classList.add('hidden');
+          detailEl.innerHTML = '';
         }
       }
+      renderBuilderHeroAugBar();
+    }
+
+    function selectHeroAugment(heroId, fromBuilder = false) {
+      if (state.activeHeroAugmentId === heroId) {
+        clearHeroAugment(fromBuilder);
+        return;
+      }
+      const ha = HERO_AUGMENT_BY_ID.get(heroId);
+      if (!ha) return;
+
+      state.activeHeroAugmentId = ha.id;
+      state.activeMetaId = '';
+      compiledMetaCache = null;
+
+      if (fromBuilder) {
+        // Trên Tab 2 (Bàn cờ 4x7): thêm ngay tướng Lõi Anh Hùng (+ Tibbers nếu Annie) lên bàn và tự xếp đúng vị trí!
+        for (const name of ha.core) {
+          const c = CHAMP_BY_NAME.get(name);
+          if (c) state.builderIds.add(c.id);
+        }
+        autoPositionBuilder(false);
+        renderMetaPresetBar();
+        renderBuilder();
+        showToast(`🦸 Đã bật Lõi Anh Hùng: ${ha.name} (${ha.champ} → ${ha.roleLabel}) & tự xếp vị trí!`, 'success');
+        return;
+      }
+
+      // Trên Tab 1 (Solver): ghim tướng lõi, tự chuyển vai trò Tank -> Carry AD/AP & xoay bài 0 dư
+      state.metaTierFilter = 'hero';
+      state.includeIds.clear();
+      for (const name of ha.core) {
+        const c = CHAMP_BY_NAME.get(name);
+        if (!c) continue;
+        state.excludeIds.delete(c.id);
+        state.includeIds.add(c.id);
+      }
+      state.mustTraits = {};
+      for (const [tr, bp] of Object.entries(ha.mustTraits || {})) {
+        if (TRAIT_BREAKPOINTS[tr] && bp > 0) state.mustTraits[tr] = bp;
+      }
+      state.allowedCosts = new Set(ALL_COSTS);
+
+      const slotsEl = document.getElementById('filter-slots');
+      if (slotsEl) slotsEl.value = String(ha.level || 7);
+      const tankEl = document.getElementById('filter-tank');
+      if (tankEl) tankEl.value = ha.minTank > 0 ? `min:${ha.minTank}` : 'any';
+      const dmgEl = document.getElementById('filter-dmg');
+      if (dmgEl) dmgEl.value = ha.minDmg > 0 ? `min:${ha.minDmg}` : 'any';
+      const dmgProfEl = document.getElementById('filter-dmg-profile');
+      if (dmgProfEl) dmgProfEl.value = 'any';
+
+      if (state.activeAugmentPreset === 'trait_tracker') {
+        const prevUnlock = savedPreTrackerConfig ? savedPreTrackerConfig.unlockMode : 'smart';
+        savedPreTrackerConfig = null;
+        state.unlockMode = prevUnlock;
+        const uEl = document.getElementById('filter-unlock-mode');
+        if (uEl) uEl.value = prevUnlock;
+        updateUnlockModeDesc();
+      }
+      state.activeAugmentPreset = 'meta';
+      state.sortBy = 'meta_score';
+      state.sortDir = 'desc';
+      const sortSel = document.getElementById('sort-by-select');
+      if (sortSel) sortSel.value = 'meta_score';
+      const sortBtn = document.getElementById('sort-dir-btn');
+      if (sortBtn) sortBtn.textContent = '↓ Cao → Thấp';
+      updateAugmentPresetUI();
+
+      renderMetaPresetBar();
+      renderFilterChampChips();
+      renderMustTraitChips();
+      renderCostFilterButtons();
+      renderBuilderIfVisible();
+      scheduleAutoSolve(80);
+      showToast(`🦸 Lõi Anh Hùng: ${ha.name} — ${ha.champ} đã chuyển thành ⚔️ ${ha.roleLabel}, đang tìm bài 0 dư!`, 'success');
+    }
+
+    function clearHeroAugment(fromBuilder = false) {
+      state.activeHeroAugmentId = '';
+      compiledMetaCache = null;
+      if (fromBuilder) {
+        renderMetaPresetBar();
+        if (state.builderIds.size > 0) autoPositionBuilder(false);
+        renderBuilder();
+        showToast('Đã tắt Lõi Anh Hùng trên bàn cờ.', 'info');
+        return;
+      }
+      clearMetaPreset();
+    }
+
+    function loadHeroAugmentTopTeamToBuilder() {
+      const ha = getActiveHeroAugment();
+      if (!ha) return;
+      if (state.results.length > 0) {
+        loadResultToBuilder(0);
+      } else {
+        state.builderIds.clear();
+        state.builderPos.clear();
+        for (const name of ha.core) {
+          const c = CHAMP_BY_NAME.get(name);
+          if (c) state.builderIds.add(c.id);
+        }
+        autoPositionBuilder(false);
+        switchTab('builder');
+      }
+    }
+
+    function renderBuilderHeroAugBar() {
+      const box = document.getElementById('builder-hero-aug-bar');
+      if (!box) return;
+      const activeHero = getActiveHeroAugment();
+      box.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-1.5">
+          <span class="text-[11px] font-extrabold text-violet-200">🦸 Xếp theo Lõi Anh Hùng (Set 19):</span>
+          ${activeHero ? `
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="findSolverForActiveHero()"
+                class="px-2 py-0.5 rounded-md bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/50 text-amber-200 text-[10px] font-bold transition">🔍 Tìm bài 0 dư</button>
+              <button type="button" onclick="clearHeroAugment(true)"
+                class="px-2 py-0.5 rounded-md bg-rose-600/20 hover:bg-rose-600/35 border border-rose-500/40 text-rose-200 text-[10px] font-bold transition">✕ Tắt</button>
+            </div>
+          ` : `<span class="text-[10px] text-slate-400">Chọn lõi để tự đổi Carry &amp; xếp đúng vị trí</span>`}
+        </div>
+        <div class="flex flex-wrap gap-1">
+          ${HERO_AUGMENTS.map(ha => {
+            const isAct = activeHero && activeHero.id === ha.id;
+            const c = CHAMP_BY_NAME.get(ha.champ);
+            return `
+              <button type="button" onclick="selectHeroAugment('${escapeAttr(ha.id)}', true)"
+                title="${escapeAttr(`${ha.name} (${ha.enName}) — ${ha.roleLabel}`)}"
+                class="inline-flex items-center gap-1 pl-0.5 pr-2 py-0.5 rounded-lg border text-[10px] font-bold transition ${isAct ? 'bg-violet-500/35 border-violet-300 text-white' : 'bg-slate-900/90 border-tft-border text-slate-300 hover:border-violet-400/60 hover:text-white'}">
+                ${c ? renderChampAvatar(c, 'w-4 h-4', 'rounded', 'border', 'text-[7px]') : ''}
+                <span>${escapeHtml(ha.champ)}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+        ${activeHero ? `
+          <div class="pt-1.5 border-t border-violet-500/25 text-[11px] space-y-0.5">
+            <div class="text-violet-100 font-bold">✨ ${escapeHtml(activeHero.name)} <span class="text-slate-400 font-normal">(${escapeHtml(activeHero.enName)})</span> — <span class="${activeHero.dmgType === 'ad' ? 'text-orange-300' : 'text-violet-300'}">⚔️ ${escapeHtml(activeHero.roleLabel)}</span></div>
+            <div class="text-amber-200 text-[10px]"><strong>🛡️ Đồ chuẩn:</strong> ${escapeHtml(activeHero.items.join(' • '))}</div>
+            <div class="text-cyan-200 text-[10px]"><strong>⬡ Xếp cờ:</strong> ${escapeHtml(activeHero.posTip)}</div>
+          </div>
+        ` : ''}
+      `;
+    }
+
+    function findSolverForActiveHero() {
+      const ha = getActiveHeroAugment();
+      if (!ha) return;
+      const id = ha.id;
+      state.activeHeroAugmentId = '';
+      switchTab('solver');
+      selectHeroAugment(id, false);
     }
 
     function selectMetaPreset(compId) {
@@ -2719,6 +3146,7 @@
       const comp = (activeMetaData.comps || []).find(c => c.id === compId);
       if (!comp) return;
 
+      state.activeHeroAugmentId = '';
       state.activeMetaId = comp.id;
       compiledMetaCache = null;
 
@@ -2753,7 +3181,7 @@
         const prevUnlock = savedPreTrackerConfig ? savedPreTrackerConfig.unlockMode : 'smart';
         savedPreTrackerConfig = null;
         state.unlockMode = prevUnlock;
-        const uEl = document.getElementById('unlock-mode-select');
+        const uEl = document.getElementById('filter-unlock-mode');
         if (uEl) uEl.value = prevUnlock;
         updateUnlockModeDesc();
       }
@@ -2771,11 +3199,12 @@
       renderMustTraitChips();
       renderCostFilterButtons();
       scheduleAutoSolve(80);
-      showToast(`🔥 Đã chọn bài Meta: ${comp.name} — giữ Core (${comp.core.join(', ')}), tự xoay tròn hệ!`, 'success');
+      showToast(`🔥 Đã chọn bài Meta (Tier ${comp.tier}): ${comp.name} — giữ Core (${comp.core.join(', ')}), tự xoay tròn hệ!`, 'success');
     }
 
     function clearMetaPreset() {
       state.activeMetaId = '';
+      state.activeHeroAugmentId = '';
       compiledMetaCache = null;
       state.includeIds.clear();
       state.mustTraits = {};
@@ -2790,12 +3219,23 @@
       renderMetaPresetBar();
       renderFilterChampChips();
       renderMustTraitChips();
+      renderBuilderIfVisible();
       scheduleAutoSolve(100);
-      showToast('Đã bỏ chọn bài Meta.', 'info');
+      showToast('Đã bỏ chọn bài Meta / Lõi Anh Hùng.', 'info');
     }
 
-    // Chỉ hủy trạng thái Bài Meta đang chọn khi có tướng Core bị gỡ / loại trừ / chặn bậc vàng
+    // Chỉ hủy trạng thái Bài Meta / Lõi Anh Hùng khi tướng Core bị gỡ / loại trừ / chặn bậc vàng
     function invalidateActiveMetaIfNeeded() {
+      if (state.activeHeroAugmentId) {
+        const ha = getActiveHeroAugment();
+        const heroChamp = ha ? CHAMP_BY_NAME.get(ha.champ) : null;
+        const heroIntact = heroChamp && state.includeIds.has(heroChamp.id) && !state.excludeIds.has(heroChamp.id) && state.allowedCosts.has(heroChamp.cost);
+        if (!heroIntact) {
+          state.activeHeroAugmentId = '';
+          compiledMetaCache = null;
+          renderMetaPresetBar();
+        }
+      }
       if (!state.activeMetaId) return;
       const activeComp = (activeMetaData.comps || []).find(c => c.id === state.activeMetaId);
       if (!activeComp) {
@@ -2931,17 +3371,25 @@
     function getChampRole(champ) {
       if (!champ) return 'dmg';
       const ov = state.roleOverrides[champ.name];
-      return (ov === 'tank' || ov === 'dmg') ? ov : champ.defaultRole;
+      if (ov === 'tank' || ov === 'dmg') return ov;
+      const ha = getActiveHeroAugment();
+      if (ha && ha.champ === champ.name) return ha.role;
+      return champ.defaultRole;
     }
 
     function getChampDmgType(champ) {
       if (!champ) return 'ad';
       const ov = state.dmgTypeOverrides[champ.name];
-      return (ov === 'ad' || ov === 'ap') ? ov : champ.defaultDmgType;
+      if (ov === 'ad' || ov === 'ap') return ov;
+      const ha = getActiveHeroAugment();
+      if (ha && ha.champ === champ.name) return ha.dmgType;
+      return champ.defaultDmgType;
     }
 
     function isMetaCarryChamp(champ) {
       if (!champ) return false;
+      const ha = getActiveHeroAugment();
+      if (ha && ha.champ === champ.name) return true;
       // Chỉ coi tướng 4–7v hoặc tướng Reroll Carry chuẩn (có carryWeights >= 8) là Carry chính,
       // tránh tướng kẹp hệ 1–3v (Zoe, Lulu, Varus...) làm lệch phân loại AD/AP/Hỗn hợp
       const cw = (activeMetaData && activeMetaData.carryWeights && Object.keys(activeMetaData.carryWeights).length > 0)
@@ -3687,7 +4135,7 @@
       const slotsEl = document.getElementById('filter-slots');
       if (slotsEl) slotsEl.value = snap.slots;
       state.unlockMode = snap.unlockMode;
-      const uEl = document.getElementById('unlock-mode-select');
+      const uEl = document.getElementById('filter-unlock-mode');
       if (uEl) uEl.value = snap.unlockMode;
       updateUnlockModeDesc();
       state.allowedCosts = new Set(snap.allowedCosts);
@@ -3716,12 +4164,13 @@
           };
         }
         state.activeMetaId = '';
+        state.activeHeroAugmentId = '';
         compiledMetaCache = null;
         renderMetaPresetBar();
         const slotsEl = document.getElementById('filter-slots');
         if (slotsEl) slotsEl.value = '7';
         state.unlockMode = 'no_unlock';
-        const uEl = document.getElementById('unlock-mode-select');
+        const uEl = document.getElementById('filter-unlock-mode');
         if (uEl) uEl.value = 'no_unlock';
         updateUnlockModeDesc();
         state.allowedCosts = new Set([1, 2, 3, 4]);
@@ -5818,6 +6267,8 @@
 
     function resetAllFilters() {
       state.activeMetaId = '';
+      state.activeHeroAugmentId = '';
+      state.metaTierFilter = 'all';
       state.activeAugmentPreset = 'meta';
       savedPreTrackerConfig = null;
       compiledMetaCache = null;
@@ -5829,7 +6280,7 @@
       state.unlockMode = 'smart';
       state.sortBy = 'meta_score';
       state.sortDir = 'desc';
-      const uEl = document.getElementById('unlock-mode-select');
+      const uEl = document.getElementById('filter-unlock-mode');
       if (uEl) uEl.value = 'smart';
       updateUnlockModeDesc();
       const sortEl = document.getElementById('sort-by-select');
@@ -6335,10 +6786,21 @@
       const occ = new Map();
 
       const hasAmumu = ids.includes(AMUMU_ID);
-      const others = ids.filter(id => id !== AMUMU_ID);
+      const activeHero = getActiveHeroAugment();
+      const heroChampId = activeHero ? (CHAMP_BY_NAME.get(activeHero.champ)?.id || null) : null;
+      const tibbersId = CHAMP_BY_NAME.get('Tibbers')?.id || null;
+
+      const others = ids.filter(id => id !== AMUMU_ID && id !== heroChampId);
       const tanks = others
         .filter(id => getChampRole(CHAMP_BY_ID.get(id)) === 'tank')
-        .sort((a, b) => CHAMP_BY_ID.get(b).cost - CHAMP_BY_ID.get(a).cost);
+        .sort((a, b) => {
+          // Nếu dùng Lõi Anh Hùng Annie, đưa Tibbers ra chính giữa hàng 1 làm khiên chính
+          if (activeHero && activeHero.id === 'hero-annie') {
+            if (a === tibbersId) return -1;
+            if (b === tibbersId) return 1;
+          }
+          return CHAMP_BY_ID.get(b).cost - CHAMP_BY_ID.get(a).cost;
+        });
       const dmgs = others
         .filter(id => getChampRole(CHAMP_BY_ID.get(id)) !== 'tank')
         .sort((a, b) => CHAMP_BY_ID.get(b).cost - CHAMP_BY_ID.get(a).cost);
@@ -6375,6 +6837,14 @@
       };
 
       placeList(tanks, [0, 1, 2, 3], [3, 4, 2, 5, 1, 6, 0]);
+      // Xếp tướng mang Lõi Anh Hùng theo đúng vai trò biến đổi (backline cho Olaf/Annie, flank hàng 1-2 cho Đấu Sĩ/Sát Thủ)
+      if (heroChampId && ids.includes(heroChampId)) {
+        if (activeHero.posLine === 'backline') {
+          placeList([heroChampId], [3, 2, 1, 0], [6, 0, 5, 1, 4, 2, 3]);
+        } else {
+          placeList([heroChampId], [0, 1, 2, 3], [5, 1, 6, 0, 4, 2, 3]);
+        }
+      }
       placeList(dmgs, [3, 2, 1, 0], [6, 0, 5, 1, 4, 2, 3]);
 
       if (notify) {
@@ -6832,11 +7302,15 @@
               const initials = getChampInitials(c.name);
               const isSona = c.id === SONA_ID;
               const sonaShort = isSona && activeSonaBand ? (SONA_SHORT_BAND[activeSonaBand] || activeSonaBand) : '';
-              const topBadge = kStar
-                ? `<span class="px-1 rounded bg-slate-950/90 border border-amber-400/75 text-amber-300 text-[8px] sm:text-[9px] font-black leading-tight shadow">${'★'.repeat(kStar)}</span>`
-                : (c.slots > 1
-                  ? `<span class="px-1 rounded bg-rose-600/95 text-white text-[8px] font-extrabold leading-tight shadow">${c.slots} ô</span>`
-                  : `<span class="cost-badge-${c.cost} px-1 rounded text-[8px] font-extrabold leading-tight shadow">${c.cost}v</span>`);
+              const activeHeroOnBoard = getActiveHeroAugment();
+              const isHeroCarry = !!(activeHeroOnBoard && activeHeroOnBoard.champ === c.name);
+              const topBadge = isHeroCarry
+                ? `<span class="px-1 rounded bg-violet-600/95 border border-violet-300 text-white text-[8px] sm:text-[9px] font-black leading-tight shadow" title="Chủ lực Lõi Anh Hùng">🦸 AH</span>`
+                : (kStar
+                  ? `<span class="px-1 rounded bg-slate-950/90 border border-amber-400/75 text-amber-300 text-[8px] sm:text-[9px] font-black leading-tight shadow">${'★'.repeat(kStar)}</span>`
+                  : (c.slots > 1
+                    ? `<span class="px-1 rounded bg-rose-600/95 text-white text-[8px] font-extrabold leading-tight shadow">${c.slots} ô</span>`
+                    : `<span class="cost-badge-${c.cost} px-1 rounded text-[8px] font-extrabold leading-tight shadow">${c.cost}v</span>`));
 
               canvasHtml += `
                 <div class="hex-cell ${isSelected ? 'is-selected-cell' : ''}" style="--row:${r}; --col:${col}; --row-odd:${r % 2}">

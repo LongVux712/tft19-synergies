@@ -4,7 +4,7 @@ window.TFT19_LIVE_META = {
   "schemaVersion": 1,
   "set": "TFT Set 19 — Nhạc Hội Muôn Màu",
   "patch": "19.1c",
-  "updatedAt": "2026-12-12T20:00:00+07:00",
+  "updatedAt": "2026-12-13T23:00:00+07:00",
   "source": "MetaTFT / TFTAcademy / OP.GG (Patch 19.1c)",
   "comps": [
     {
@@ -256,6 +256,228 @@ window.TFT19_LIVE_META = {
         "Hát Chính"
       ],
       "note": "Swain tuyến đầu kết hợp Vayne + Locke giữ khung Rock ổn định giữa và cuối trận."
+    },
+    {
+      "id": "illbeats-draven",
+      "name": "Illbeats Draven Reroll",
+      "tier": "B",
+      "style": "Reroll Lv7",
+      "level": 7,
+      "avgPlace": 4.49,
+      "top4": 51.2,
+      "core": [
+        "Draven",
+        "Braum",
+        "Illaoi"
+      ],
+      "minTank": 2,
+      "minDmg": 2,
+      "mustTraits": {
+        "Illbeats": 3
+      },
+      "emblems": [
+        "Illbeats",
+        "Xạ Thuật Sư",
+        "Dũng Sĩ"
+      ],
+      "note": "Bài 3 vàng ít bị tranh: roll Draven + Braum 3★ ở Cấp 7, kẹp thêm Xạ Thuật Sư/Dũng Sĩ tròn hệ."
+    },
+    {
+      "id": "emo-viego-slayer",
+      "name": "Emo Đồ Tể Viego",
+      "tier": "B",
+      "style": "Reroll Lv7–8",
+      "level": 8,
+      "avgPlace": 4.52,
+      "top4": 50.6,
+      "core": [
+        "Viego",
+        "Amumu"
+      ],
+      "minTank": 2,
+      "minDmg": 2,
+      "mustTraits": {
+        "Đồ Tể": 2
+      },
+      "emblems": [
+        "Đồ Tể",
+        "Pentakill",
+        "Biên Đạo"
+      ],
+      "note": "Ít người tranh: Amumu (đứng tách 1 mình) + Viego 3★ kẹp Đồ Tể/Pentakill; nếu có Ấn Đồ Tể đẩy thẳng mốc 4 Đồ Tể."
+    },
+    {
+      "id": "pentakill-vertical",
+      "name": "Pentakill Karthus / Yorick",
+      "tier": "B",
+      "style": "Fast 8",
+      "level": 8,
+      "avgPlace": 4.55,
+      "top4": 49.8,
+      "core": [
+        "Karthus",
+        "Viego",
+        "Yorick"
+      ],
+      "minTank": 2,
+      "minDmg": 2,
+      "mustTraits": {
+        "Pentakill": 3
+      },
+      "emblems": [
+        "Pentakill",
+        "Pháp Sư",
+        "Đồ Tể"
+      ],
+      "note": "Khung Pentakill ít bị tranh chủ lực Karthus/Viego, xoay tròn hệ cực dễ (thêm Ấn Pentakill đẩy thẳng mốc 5)."
+    },
+    {
+      "id": "hyperpop-reroll",
+      "name": "Hyperpop Ziggs / Tristana",
+      "tier": "B",
+      "style": "Reroll Lv7–8",
+      "level": 8,
+      "avgPlace": 4.57,
+      "top4": 49.3,
+      "core": [
+        "Tristana",
+        "Ziggs",
+        "Kobuko"
+      ],
+      "minTank": 2,
+      "minDmg": 2,
+      "mustTraits": {
+        "Hyperpop": 3
+      },
+      "emblems": [
+        "Hyperpop",
+        "Hitmaker",
+        "Pháp Sư"
+      ],
+      "note": "Bài nhịp độ nhanh ít bị tranh, Ziggs tự mở Kobuko và khung Hyperpop mở sẵn Teemo 5v."
+    },
+    {
+      "id": "jazz-bard-reroll",
+      "name": "Bard Jazz Reroll",
+      "tier": "B",
+      "style": "Reroll Lv7",
+      "level": 7,
+      "avgPlace": 4.59,
+      "top4": 48.9,
+      "core": [
+        "Bard",
+        "Lucian",
+        "Galio"
+      ],
+      "minTank": 2,
+      "minDmg": 2,
+      "mustTraits": {
+        "Jazz": 3
+      },
+      "emblems": [
+        "Jazz",
+        "Tốc Kích",
+        "Hitmaker"
+      ],
+      "note": "Lõi 3 Jazz cực dễ kẹp nhiều tộc/hệ tròn ở Cấp 7 để roll Bard + Galio 3★ không đụng hàng."
+    },
+    {
+      "id": "arcanist-annie-karthus",
+      "name": "Pháp Sư Annie / Karthus",
+      "tier": "C",
+      "style": "Reroll Lv7–8",
+      "level": 8,
+      "avgPlace": 4.68,
+      "top4": 46.8,
+      "core": [
+        "Annie",
+        "Karthus"
+      ],
+      "minTank": 2,
+      "minDmg": 2,
+      "mustTraits": {
+        "Pháp Sư": 2
+      },
+      "emblems": [
+        "Pháp Sư",
+        "Ionic Spark",
+        "Pentakill"
+      ],
+      "note": "Bài dị Tier C cực ít tranh: Annie có sẵn Thiêu Đốt/Giảm Hồi Máu và mở Tibbers, đi cùng Karthus xả sát thương phép."
+    },
+    {
+      "id": "edm-jax-vi",
+      "name": "EDM Jax / Vi Càn Lướt",
+      "tier": "C",
+      "style": "Fast 8",
+      "level": 8,
+      "avgPlace": 4.72,
+      "top4": 45.9,
+      "core": [
+        "Jax",
+        "Vi"
+      ],
+      "minTank": 3,
+      "minDmg": 2,
+      "mustTraits": {
+        "EDM": 2,
+        "Dũng Sĩ": 4
+      },
+      "emblems": [
+        "Dũng Sĩ",
+        "Tốc Kích",
+        "Vệ Sĩ"
+      ],
+      "note": "Cặp EDM độc lạ Jax + Vi kèm 4 Dũng Sĩ siêu trâu, ít bị tranh và dễ kẹp chủ lực tuyến sau."
+    },
+    {
+      "id": "rnb-mel-rell",
+      "name": "R&B Mel / Rell Pháp Sư",
+      "tier": "C",
+      "style": "Fast 8",
+      "level": 8,
+      "avgPlace": 4.75,
+      "top4": 45.2,
+      "core": [
+        "Mel",
+        "Rell"
+      ],
+      "minTank": 2,
+      "minDmg": 2,
+      "mustTraits": {
+        "R&B": 2,
+        "Pháp Sư": 2
+      },
+      "emblems": [
+        "Pháp Sư",
+        "R&B",
+        "Cổ Điển"
+      ],
+      "note": "Khung 2 R&B độc lạ ít ai tranh Mel/Rell, lấy Rell làm tanker chống chịu cho Mel + Pháp Sư xả chiêu."
+    },
+    {
+      "id": "renegade-samira-aurora",
+      "name": "Ngoại Đạo Samira / Aurora",
+      "tier": "C",
+      "style": "Fast 8",
+      "level": 8,
+      "avgPlace": 4.78,
+      "top4": 44.6,
+      "core": [
+        "Samira",
+        "Aurora"
+      ],
+      "minTank": 2,
+      "minDmg": 3,
+      "mustTraits": {
+        "Ngoại Đạo": 2
+      },
+      "emblems": [
+        "Ngoại Đạo",
+        "Xạ Thuật Sư",
+        "Cổ Điển"
+      ],
+      "note": "Bài dồn sát thương Ngoại Đạo ít bị tranh, đánh tốt khi ra sớm Samira 3★ + Aurora đồ hỗn hợp AD+AP."
     }
   ],
   "carryWeights": {
