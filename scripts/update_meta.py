@@ -99,6 +99,7 @@ API_ALIASES = {
     "leesin": "Lee Sin",
     "baronnashor": "Baron Nashor",
     "baron": "Baron Nashor",
+    "annietibbers": "Tibbers",
     "akalikda": "Akali (K/DA)",
     "kdaakali": "Akali (K/DA)",
     "akalitruedamage": "Akali (True Damage)",

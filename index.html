@@ -2380,7 +2380,7 @@
           if (cachedValid) {
             const bestTime = Date.parse(best.updatedAt || '') || 0;
             const cachedTime = Date.parse(cachedValid.updatedAt || '') || 0;
-            if (cachedTime >= bestTime) best = cachedValid;
+            if (cachedTime > bestTime) best = cachedValid;
           }
         }
       } catch (e) {}
