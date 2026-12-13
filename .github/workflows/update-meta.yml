@@ -9,6 +9,11 @@ on:
     paths:
       - 'meta.json'
 
+# Tránh xung đột nếu cron 12h chạy trùng lúc bạn vừa git push
+concurrency:
+  group: update-meta
+  cancel-in-progress: false
+
 permissions:
   contents: write
 
@@ -29,7 +34,13 @@ jobs:
           RIOT_API_KEY: ${{ secrets.RIOT_API_KEY }}
           RIOT_PLATFORM: ${{ vars.RIOT_PLATFORM || 'kr' }}
           RIOT_REGION: ${{ vars.RIOT_REGION || 'asia' }}
-        run: python scripts/update_meta.py
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            echo "Triggered by manual push to meta.json -> syncing meta-data.js only."
+            python scripts/update_meta.py --sync-js
+          else
+            python scripts/update_meta.py
+          fi
 
       - name: Commit & push if changed
         run: |
@@ -40,5 +51,6 @@ jobs:
             echo "No meta changes to commit."
           else
             git commit -m "chore(meta): auto-update TFT Set 19 meta"
+            git pull --rebase --autostash origin main
             git push
           fi

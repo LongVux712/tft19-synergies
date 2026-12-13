@@ -1042,6 +1042,12 @@
       'Smeech', 'Baron Nashor'
     ]);
 
+    // Các tướng 2–3 vàng thực sự có khả năng đóng vai Carry chính (chống nhiễu từ tướng kẹp hệ 1–3v khi meta.json cập nhật)
+    const REROLL_CARRY_NAMES = new Set([
+      'Ashe', 'Senna', "Kai'Sa", 'Draven', 'Bard', 'Viego',
+      'Briar', 'Malzahar', 'Syndra', 'Samira', 'Tristana', 'Evelynn'
+    ]);
+
     const DMG_PROFILE_META = {
       ad: {
         label: 'Sát thương vật lý',
@@ -1374,6 +1380,7 @@
     let dragChampId = null;
     let lastBuilderEv = null;
     let hexStageResizeObserver = null;
+    let hexResizeListenerBound = false;
 
     const RESULTS_CHUNK_SIZE = 20;
     let activeWorker = null;
@@ -2083,7 +2090,7 @@
           }
         }
         const validEmblems = Array.isArray(comp.emblems)
-          ? comp.emblems.filter(e => typeof e === 'string' && TRAIT_BREAKPOINTS[e])
+          ? comp.emblems.filter(e => typeof e === 'string' && EMBLEM_TRAITS.includes(e))
           : [];
         const tier = ['S', 'A', 'B', 'C'].includes(String(comp.tier || '').toUpperCase())
           ? String(comp.tier).toUpperCase()
@@ -2329,21 +2336,27 @@
         return false;
       }
       try {
-        const prevPatch = activeMetaData.patch;
-        const prevUpdated = activeMetaData.updatedAt;
         const res = await fetch(targetUrl, { cache: 'no-cache' });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = await res.json();
-        const ok = applyMetaData(json, true);
-        if (!ok) throw new Error('JSON thiếu danh sách bài meta hợp lệ');
-        updateMetaModalStatus();
-        const changed = activeMetaData.patch !== prevPatch || activeMetaData.updatedAt !== prevUpdated;
-        if (!silent) {
-          showToast(`🔥 Đã đồng bộ Meta Patch ${activeMetaData.patch} (${activeMetaData.comps.length} bài)!`, 'success');
+        const valid = validateMetaData(json);
+        if (!valid) throw new Error('JSON thiếu danh sách bài meta hợp lệ');
+
+        if (silent) {
+          const curTime = Date.parse(activeMetaData.updatedAt || '') || 0;
+          const nextTime = Date.parse(valid.updatedAt || '') || 0;
+          const isNewer = nextTime > curTime || valid.patch !== activeMetaData.patch;
+          if (!isNewer) return false;
+          applyMetaData(valid, true);
+          updateMetaModalStatus();
           scheduleAutoSolve(120);
-        } else if (changed) {
-          scheduleAutoSolve(120);
+          return true;
         }
+
+        applyMetaData(valid, true);
+        updateMetaModalStatus();
+        showToast(`🔥 Đã đồng bộ Meta Patch ${activeMetaData.patch} (${activeMetaData.comps.length} bài)!`, 'success');
+        scheduleAutoSolve(120);
         return true;
       } catch (err) {
         if (!silent) showToast(`Không tải được meta.json: ${err.message || 'Lỗi kết nối/CORS'}`, 'error');
@@ -2526,6 +2539,21 @@
             `🛡️≥${activeComp.minTank}`,
             `⚔️≥${activeComp.minDmg}`
           ].filter(Boolean).join(' • ');
+          const emblemsHtml = (activeComp.emblems && activeComp.emblems.length > 0)
+            ? `
+              <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+                <span class="text-sky-300 font-bold">🏅 Ấn hợp bài:</span>
+                ${activeComp.emblems.map(tr => `
+                  <button type="button" data-val="${escapeAttr(tr)}" onclick="addEmblemByName(this.dataset.val)"
+                    title="Bấm để thêm +1 Ấn ${escapeAttr(tr)} vào bộ lọc"
+                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-500/15 hover:bg-sky-500/30 border border-sky-500/40 text-sky-200 text-[10px] font-semibold transition">
+                    ${renderTraitIcon(tr, 'w-3 h-3')}
+                    <span>+1 ${escapeHtml(tr)}</span>
+                  </button>
+                `).join('')}
+              </div>
+            `
+            : '';
           detailEl.classList.remove('hidden');
           detailEl.innerHTML = `
             <div class="flex flex-wrap items-center gap-1.5">
@@ -2533,6 +2561,7 @@
               ${coreBadges}
               <span class="text-[10px] text-slate-400 font-semibold ml-auto">${escapeHtml(statsStr)}</span>
             </div>
+            ${emblemsHtml}
             ${activeComp.note ? `<p class="text-[11px] text-slate-300 leading-snug">${escapeHtml(activeComp.note)}</p>` : ''}
           `;
         }
@@ -2692,24 +2721,32 @@
       btn.textContent = isHidden ? 'Mở rộng ▼' : 'Thu gọn ▲';
     }
 
+    function browserSupportsCqw() {
+      return typeof window !== 'undefined'
+        && window.CSS
+        && typeof CSS.supports === 'function'
+        && CSS.supports('width', '1cqw');
+    }
+
     function syncHexBoardStageWidth() {
       const stage = document.getElementById('builder-hex-board');
-      if (!stage) return;
-      const supportsCqw = typeof window !== 'undefined' && window.CSS && typeof CSS.supports === 'function' && CSS.supports('width: 1cqw');
-      if (supportsCqw) return;
+      if (!stage || browserSupportsCqw()) return;
       const w = stage.clientWidth;
       if (w > 0) stage.style.setProperty('--hex-stage-w', `${w}px`);
     }
 
     function ensureHexBoardResizeFallback() {
       const stage = document.getElementById('builder-hex-board');
-      if (!stage) return;
-      const supportsCqw = typeof window !== 'undefined' && window.CSS && typeof CSS.supports === 'function' && CSS.supports('width: 1cqw');
-      if (supportsCqw) return;
+      if (!stage || browserSupportsCqw()) return;
       syncHexBoardStageWidth();
-      if (!hexStageResizeObserver && typeof ResizeObserver === 'function') {
-        hexStageResizeObserver = new ResizeObserver(() => syncHexBoardStageWidth());
-        hexStageResizeObserver.observe(stage);
+      if (typeof ResizeObserver === 'function') {
+        if (!hexStageResizeObserver) {
+          hexStageResizeObserver = new ResizeObserver(() => syncHexBoardStageWidth());
+          hexStageResizeObserver.observe(stage);
+        }
+      } else if (!hexResizeListenerBound) {
+        hexResizeListenerBound = true;
+        window.addEventListener('resize', syncHexBoardStageWidth);
       }
     }
 
@@ -2752,10 +2789,13 @@
 
     function isMetaCarryChamp(champ) {
       if (!champ) return false;
+      // Chỉ coi tướng 4–7v hoặc tướng Reroll Carry chuẩn (có carryWeights >= 8) là Carry chính,
+      // tránh tướng kẹp hệ 1–3v (Zoe, Lulu, Varus...) làm lệch phân loại AD/AP/Hỗn hợp
       const cw = (activeMetaData && activeMetaData.carryWeights && Object.keys(activeMetaData.carryWeights).length > 0)
         ? activeMetaData.carryWeights
         : DEFAULT_META_DATA.carryWeights;
-      return (cw[champ.name] || 0) >= 8;
+      if (champ.cost >= 4) return (cw[champ.name] || 0) >= 8;
+      return REROLL_CARRY_NAMES.has(champ.name) && (cw[champ.name] || 0) >= 8;
     }
 
     function classifyTeamDamageProfile(champIds) {
@@ -4893,14 +4933,20 @@
       `).join('');
     }
 
-    function addEmblem() {
-      const tr = document.getElementById('emblem-select').value;
-      if (!tr) return;
+    function addEmblemByName(tr) {
+      if (!tr || !EMBLEM_TRAITS.includes(tr)) return;
       state.emblems[tr] = (state.emblems[tr] || 0) + 1;
       renderEmblemChips();
       reevaluateResults(true);
       renderBuilderIfVisible();
       scheduleAutoSolve(180);
+      showToast(`🏅 Đã thêm +1 Ấn ${tr}!`, 'success');
+    }
+
+    function addEmblem() {
+      const tr = document.getElementById('emblem-select').value;
+      if (!tr) return;
+      addEmblemByName(tr);
     }
 
     function removeEmblem(tr) {
@@ -6203,12 +6249,16 @@
       }
     });
 
-    // Dọn Worker, Blob URL & ResizeObserver gọn khi đóng trang
+    // Dọn Worker, Blob URL, ResizeObserver & window listener gọn khi đóng trang
     window.addEventListener('beforeunload', () => {
       cancelRunningWorker(true);
       if (hexStageResizeObserver) {
         try { hexStageResizeObserver.disconnect(); } catch (e) {}
         hexStageResizeObserver = null;
+      }
+      if (hexResizeListenerBound) {
+        window.removeEventListener('resize', syncHexBoardStageWidth);
+        hexResizeListenerBound = false;
       }
       if (cachedWorkerBlobUrl) {
         try { URL.revokeObjectURL(cachedWorkerBlobUrl); } catch (e) {}

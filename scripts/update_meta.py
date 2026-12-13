@@ -3,16 +3,16 @@
 TFT Mùa 19 — Tự động cập nhật dữ liệu Meta (meta.json & meta-data.js).
 
 Chế độ hoạt động (100% miễn phí, chỉ dùng thư viện chuẩn Python):
-  1. Đồng bộ nhanh local (không cần API key):
+  1. Đồng bộ nhanh local / khi sửa tay meta.json (không cần API key):
        python scripts/update_meta.py --sync-js
      -> Đọc meta.json, kiểm tra hợp lệ và xuất lại meta-data.js (để chạy mượt trên file://).
 
   2. Tự động thống kê Meta từ Riot Games TFT API chính thức (GitHub Actions / máy cá nhân):
        RIOT_API_KEY=RGAPI-xxx python scripts/update_meta.py --platform kr --region asia
      -> Lấy dữ liệu trận Xếp Hạng Cao Thủ / Đại Cao Thủ / Thách Đấu Set 19 gần nhất,
-        tính Avg Place, Top4%, trọng số Carry/Tank, tự phát hiện Core mới nổi
-        và cập nhật tự động meta.json + meta-data.js.
-     -> Nếu không có RIOT_API_KEY (hoặc key hết hạn), script tự rơi về chế độ --sync-js an toàn.
+        chỉ tính carryWeights cho tướng 4–7v hoặc tướng 2–3v thực sự cầm đồ Carry (>=2 đồ / 3★),
+        giữ nguyên tên patch Set (meta["patch"]), bảo toàn bài curated và tự phát hiện tối đa 2 Core mới nổi.
+     -> Nếu CÓ RIOT_API_KEY mà key hết hạn (401/403) hoặc lỗi API: trả về mã thoát 1 để GitHub Actions báo đỏ!
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 META_JSON_PATH = ROOT_DIR / "meta.json"
 META_JS_PATH = ROOT_DIR / "meta-data.js"
 
-# Bản đồ đầy đủ 94 tướng TFT Mùa 19 (chuẩn hóa từ character_id của Riot API -> Tên Tiếng Việt trong index.html)
+# Bản đồ đầy đủ 94 biến thể tướng TFT Mùa 19 (chuẩn hóa từ character_id của Riot API -> Tên Tiếng Việt trong index.html)
 CANONICAL_CHAMPS = [
     "Elise", "Gnar", "Katarina", "Kayn", "Kennen", "Kobuko", "Lillia", "Neeko",
     "Olaf", "Sett", "Taric", "Varus", "Yunara", "Ziggs", "Zoe",
@@ -115,7 +115,7 @@ NAME_LOOKUP = {compact_key(n): n for n in CANONICAL_CHAMPS}
 NAME_LOOKUP.update(API_ALIASES)
 
 
-def map_riot_unit_name(character_id: str) -> str | None:
+def map_riot_unit_name(character_id: str, participant_traits: list[dict] | None = None) -> str | None:
     raw = str(character_id or "").strip()
     if not raw:
         return None
@@ -126,20 +126,43 @@ def map_riot_unit_name(character_id: str) -> str | None:
     if "akali" in key:
         if "true" in key or "td" in key:
             return "Akali (True Damage)"
+        if "kda" in key:
+            return "Akali (K/DA)"
+        # Trường hợp Riot API trả character_id chung (vd TFT19_Akali): phân biệt dựa vào traits của người chơi
+        if participant_traits:
+            has_td = False
+            has_kda = False
+            for tr in participant_traits:
+                if not isinstance(tr, dict) or int(tr.get("num_units", 0)) <= 0:
+                    continue
+                tkey = compact_key(str(tr.get("name", "")))
+                if "truedamage" in tkey or "freestyle" in tkey:
+                    has_td = True
+                elif "kda" in tkey:
+                    has_kda = True
+            if has_td and not has_kda:
+                return "Akali (True Damage)"
+            if has_kda and not has_td:
+                return "Akali (K/DA)"
         return "Akali (K/DA)"
     return None
 
 
-def http_get_json(url: str, headers: dict[str, str] | None = None, timeout: int = 12, retries: int = 2):
+def http_get_json(url: str, headers: dict[str, str] | None = None, timeout: int = 12, retries: int = 3):
     for attempt in range(retries + 1):
-        req = urllib.request.Request(url, headers=headers or {"User-Agent": "TFT19-MetaUpdater/1.1"})
+        req = urllib.request.Request(url, headers=headers or {"User-Agent": "TFT19-MetaUpdater/1.2"})
         try:
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 return json.loads(resp.read().decode("utf-8"))
         except urllib.error.HTTPError as e:
             if e.code == 429 and attempt < retries:
-                wait_s = min(15, max(1, int(e.headers.get("Retry-After", "3"))))
-                print(f"[rate-limit] HTTP 429, chờ {wait_s}s rồi thử lại...")
+                # Tôn trọng cửa sổ 2 phút của Riot API (100 req / 2 phút -> Retry-After có thể tới 60–90s)
+                raw_retry = e.headers.get("Retry-After", "5")
+                try:
+                    wait_s = min(90, max(2, int(raw_retry)))
+                except ValueError:
+                    wait_s = 10
+                print(f"[rate-limit] HTTP 429, chờ {wait_s}s rồi thử lại ({attempt + 1}/{retries})...")
                 time.sleep(wait_s)
                 continue
             raise
@@ -168,43 +191,97 @@ def slugify_id(text: str) -> str:
     return slug[:40] or "meta-core"
 
 
-def aggregate_boards_into_meta(meta: dict, boards: list[tuple[int, int, set[str]]], source_label: str, detected_patch: str | None = None) -> dict:
-    """Tính lại trọng số Carry/Tank, Avg Place/Top4% của các bài Core và tự phát hiện Core mới nổi."""
-    champ_stats = collections.defaultdict(lambda: [0, 0, 0])  # [games, sum_place, top4_count]
-    for placement, _level, units in boards:
-        for cname in units:
-            st = champ_stats[cname]
-            st[0] += 1
-            st[1] += placement
-            if placement <= 4:
-                st[2] += 1
+def is_carry_unit_instance(cname: str, item_count: int = 0, tier: int = 1) -> bool:
+    """Chỉ tính Carry thực thụ: tướng 4–7v không phải Tank, hoặc tướng 2–3v cầm >=2 đồ / lên 3★."""
+    if cname in TANK_NAMES:
+        return False
+    cost = CHAMP_COST.get(cname, 1)
+    if cost >= 4:
+        return True
+    if cost >= 2 and (item_count >= 2 or tier >= 3):
+        return True
+    return False
 
-    # 1. Cập nhật trọng số Carry / Tank (thang 4..12 theo avgPlace)
-    new_carry_weights = dict(meta.get("carryWeights", {}))
+
+def aggregate_boards_into_meta(
+    meta: dict,
+    boards: list[tuple[int, int, set[str]]] | list[tuple[int, int, set[str], set[str]]],
+    source_label: str,
+    detected_client_version: str | None = None,
+    min_curated_matches: int = 6,
+    min_emerging_games: int = 12,
+) -> dict:
+    """
+    Tính lại trọng số Carry/Tank, cập nhật Avg Place/Top4% cho các bài curated,
+    bảo toàn toàn bộ bài gốc (không bị bài auto đẩy mất) và tự phát hiện tối đa 2 Core mới nổi.
+    """
+    carry_stats = collections.defaultdict(lambda: [0, 0, 0])  # [games, sum_place, top4]
+    tank_stats = collections.defaultdict(lambda: [0, 0, 0])
+
+    normalized_boards: list[tuple[int, int, set[str]]] = []
+    for row in boards:
+        if len(row) >= 4:
+            placement, level, units, carry_units = row[0], row[1], row[2], row[3]
+        else:
+            placement, level, units = row[0], row[1], row[2]
+            # Khi gọi không truyền carry_units (vd test đơn giản), chỉ mặc định tướng 4–7v không phải Tank là Carry
+            carry_units = {u for u in units if u not in TANK_NAMES and CHAMP_COST.get(u, 1) >= 4}
+        normalized_boards.append((placement, level, units))
+
+        for cname in units:
+            if cname in TANK_NAMES:
+                st = tank_stats[cname]
+                st[0] += 1
+                st[1] += placement
+                if placement <= 4:
+                    st[2] += 1
+            elif cname in carry_units:
+                st = carry_stats[cname]
+                st[0] += 1
+                st[1] += placement
+                if placement <= 4:
+                    st[2] += 1
+
+    # 1. Cập nhật carryWeights (chỉ Carry thực thụ) & tankWeights (bỏ tướng 1v không phải Tank nếu trước lỡ lọt)
+    new_carry_weights = {
+        k: v for k, v in meta.get("carryWeights", {}).items()
+        if k in CHAMP_COST and k not in TANK_NAMES and CHAMP_COST.get(k, 1) >= 2
+    }
     new_tank_weights = dict(meta.get("tankWeights", {}))
-    for cname, (games, sum_p, _top4_c) in champ_stats.items():
+
+    for cname, (games, sum_p, _top4_c) in carry_stats.items():
         if games < 4:
             continue
         avg_p = sum_p / games
-        score = max(4, min(12, round(12 - (avg_p - 3.5) * 4)))
-        if cname in TANK_NAMES:
-            new_tank_weights[cname] = score
-        else:
-            new_carry_weights[cname] = score
+        new_carry_weights[cname] = max(4, min(12, round(12 - (avg_p - 3.5) * 4)))
 
-    # 2. Cập nhật chỉ số Avg Place / Top4% / Tier cho các bài Core hiện có
-    updated_comps = []
+    for cname, (games, sum_p, _top4_c) in tank_stats.items():
+        if games < 4:
+            continue
+        avg_p = sum_p / games
+        new_tank_weights[cname] = max(4, min(12, round(12 - (avg_p - 3.5) * 4)))
+
+    # 2. Tách riêng các bài Curated gốc (luôn giữ nguyên, chỉ cập nhật chỉ số nếu đủ mẫu >= min_curated_matches)
+    curated_comps = []
     existing_core_sets = []
+    used_ids = set()
+
     for comp in meta.get("comps", []):
+        cid = str(comp.get("id", ""))
+        if cid.startswith("auto-"):
+            # Bài auto sẽ được tính mới mỗi đợt từ dữ liệu trận hiện tại, tránh phình/trùng ID cũ
+            continue
         core_list = [c for c in comp.get("core", []) if c in CHAMP_COST]
         if not core_list:
             continue
         core_set = set(core_list)
         existing_core_sets.append(core_set)
-        matched = [(pl, lv) for pl, lv, units in boards if core_set.issubset(units)]
+        used_ids.add(cid)
+
+        matched = [(pl, lv) for pl, lv, units in normalized_boards if core_set.issubset(units)]
         comp_copy = dict(comp)
         comp_copy["core"] = core_list
-        if len(matched) >= 3:
+        if len(matched) >= min_curated_matches:
             avg_p = round(sum(pl for pl, _ in matched) / len(matched), 2)
             t4 = round(100.0 * sum(1 for pl, _ in matched if pl <= 4) / len(matched), 1)
             avg_lv = round(sum(lv for _, lv in matched) / len(matched))
@@ -212,23 +289,20 @@ def aggregate_boards_into_meta(meta: dict, boards: list[tuple[int, int, set[str]
             comp_copy["top4"] = t4
             comp_copy["level"] = max(7, min(9, avg_lv))
             comp_copy["tier"] = "S" if avg_p <= 4.25 else ("A" if avg_p <= 4.55 else "B")
-        updated_comps.append(comp_copy)
+        curated_comps.append(comp_copy)
 
-    # 3. Tự phát hiện tối đa 2 Core mới nổi (3 tướng bậc 3–5 vàng) nếu khác biệt rõ với các bài sẵn có
+    # 3. Tự phát hiện tối đa 2 Core mới nổi (3 tướng bậc 3–5v, tối thiểu min_emerging_games ván) — KHÔNG đẩy mất bài curated
     triple_stats = collections.defaultdict(lambda: [0, 0, 0, 0])  # [games, sum_place, top4, sum_level]
-    for placement, level, units in boards:
-        # Chỉ xét tướng bậc 3–5 vàng không thuộc nhóm khó mở khóa đặc thù
+    for placement, level, units in normalized_boards:
         core_cands = sorted(
             u for u in units
             if 3 <= CHAMP_COST.get(u, 1) <= 5 and u not in HARD_SPECIAL_UNLOCKS
         )
         if len(core_cands) < 3:
             continue
-        # Giới hạn tổ hợp khi board có quá nhiều 4-5v
         if len(core_cands) > 7:
             core_cands = sorted(core_cands, key=lambda u: (-CHAMP_COST.get(u, 1), u))[:7]
         for comb in itertools.combinations(core_cands, 3):
-            # Tránh 2 dạng Akali trong cùng core
             if "Akali (K/DA)" in comb and "Akali (True Damage)" in comb:
                 continue
             st = triple_stats[comb]
@@ -240,7 +314,7 @@ def aggregate_boards_into_meta(meta: dict, boards: list[tuple[int, int, set[str]
 
     emerging = []
     for comb, (games, sum_p, top4_c, sum_lv) in triple_stats.items():
-        if games < 5:
+        if games < min_emerging_games:
             continue
         avg_p = sum_p / games
         if avg_p > 4.28:
@@ -248,7 +322,6 @@ def aggregate_boards_into_meta(meta: dict, boards: list[tuple[int, int, set[str]
         comb_set = set(comb)
         if any(len(comb_set & ex) >= 2 for ex in existing_core_sets):
             continue
-        # Yêu cầu core mới có ít nhất 1 Tank và 1 Dmg để chơi thực tế
         tanks_in = sum(1 for u in comb if u in TANK_NAMES)
         dmgs_in = len(comb) - tanks_in
         if tanks_in == 0 or dmgs_in == 0:
@@ -256,9 +329,9 @@ def aggregate_boards_into_meta(meta: dict, boards: list[tuple[int, int, set[str]
         emerging.append((avg_p, -games, comb, games, top4_c, sum_lv))
 
     emerging.sort()
-    added_emerging = 0
+    auto_comps = []
     for avg_p, _neg_g, comb, games, top4_c, sum_lv in emerging:
-        if added_emerging >= 2:
+        if len(auto_comps) >= 2:
             break
         comb_set = set(comb)
         if any(len(comb_set & ex) >= 2 for ex in existing_core_sets):
@@ -266,8 +339,15 @@ def aggregate_boards_into_meta(meta: dict, boards: list[tuple[int, int, set[str]
         existing_core_sets.append(comb_set)
         ordered = sorted(comb, key=lambda u: (1 if u in TANK_NAMES else 0, -CHAMP_COST.get(u, 1), u))
         avg_lv = max(8, min(9, round(sum_lv / games)))
-        updated_comps.append({
-            "id": f"auto-{slugify_id('-'.join(ordered[:2]))}",
+        base_id = f"auto-{slugify_id('-'.join(ordered[:2]))}"
+        unique_id = base_id
+        suffix = 2
+        while unique_id in used_ids:
+            unique_id = f"{base_id}-{suffix}"
+            suffix += 1
+        used_ids.add(unique_id)
+        auto_comps.append({
+            "id": unique_id,
             "name": f"{ordered[0]} / {ordered[1]} Flex",
             "tier": "S" if avg_p <= 4.18 else "A",
             "style": f"Fast {avg_lv}",
@@ -281,24 +361,24 @@ def aggregate_boards_into_meta(meta: dict, boards: list[tuple[int, int, set[str]
             "emblems": [],
             "note": f"Core mới nổi tự động phát hiện từ {games} ván rank cao (giữ 3 tướng lõi, xoay tròn hệ 0 dư)."
         })
-        added_emerging += 1
 
     tier_rank = {"S": 0, "A": 1, "B": 2, "C": 3}
-    updated_comps.sort(key=lambda c: (tier_rank.get(c.get("tier", "A"), 2), c.get("avgPlace") or 4.5))
-    updated_comps = updated_comps[:12]
+    all_comps = curated_comps + auto_comps
+    all_comps.sort(key=lambda c: (tier_rank.get(c.get("tier", "A"), 2), c.get("avgPlace") or 4.5))
 
-    meta["comps"] = updated_comps
+    meta["comps"] = all_comps
     meta["carryWeights"] = new_carry_weights
     meta["tankWeights"] = new_tank_weights
-    if detected_patch:
-        meta["patch"] = detected_patch
+    # KHÔNG ghi đè meta["patch"] (tên patch Set 19 như 19.1c) bằng phiên bản client LMHT (vd 16.24)
+    if detected_client_version:
+        meta["clientVersion"] = detected_client_version
     meta["updatedAt"] = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=7))).isoformat(timespec="seconds")
     meta["source"] = source_label
     return meta
 
 
 def update_from_riot_api(meta: dict, api_key: str, platform: str, region: str, max_players: int, max_matches: int) -> dict:
-    headers = {"X-Riot-Token": api_key, "User-Agent": "TFT19-MetaUpdater/1.1"}
+    headers = {"X-Riot-Token": api_key, "User-Agent": "TFT19-MetaUpdater/1.2"}
     plat_base = f"https://{platform}.api.riotgames.com"
     reg_base = f"https://{region}.api.riotgames.com"
 
@@ -311,10 +391,10 @@ def update_from_riot_api(meta: dict, api_key: str, platform: str, region: str, m
             if entries:
                 break
         except urllib.error.HTTPError as e:
-            print(f"[warn] Không truy cập được {league} ({e.code}): {e.reason}")
+            print(f"[error] Lỗi truy cập {league} ({e.code}): {e.reason}")
             if e.code in (401, 403):
-                raise
-        time.sleep(0.2)
+                raise RuntimeError(f"RIOT_API_KEY không hợp lệ hoặc đã hết hạn (HTTP {e.code}). Hãy kiểm tra/cập nhật Secret RIOT_API_KEY!") from e
+        time.sleep(0.25)
 
     if not entries:
         raise RuntimeError("Không lấy được danh sách người chơi xếp hạng từ Riot API.")
@@ -331,9 +411,9 @@ def update_from_riot_api(meta: dict, api_key: str, platform: str, region: str, m
                     puuids.append(summ["puuid"])
             except Exception:
                 pass
-            time.sleep(0.15)
+            time.sleep(0.25)
 
-    # 2. Thu thập danh sách trận gần nhất
+    # 2. Thu thập danh sách trận gần nhất (mẫu 60–80 trận vẫn nằm gọn trong giới hạn 100 req / 2 phút)
     match_ids = []
     seen_matches = set()
     for puuid in puuids:
@@ -347,51 +427,67 @@ def update_from_riot_api(meta: dict, api_key: str, platform: str, region: str, m
                     match_ids.append(mid)
                     if len(match_ids) >= max_matches:
                         break
+        except urllib.error.HTTPError as e:
+            if e.code in (401, 403):
+                raise RuntimeError(f"RIOT_API_KEY hết hạn giữa chừng (HTTP {e.code}).") from e
+            print(f"[warn] Lỗi lấy match list ({e.code}): {e.reason}")
         except Exception as e:
             print(f"[warn] Lỗi lấy match list: {e}")
-        time.sleep(0.15)
+        time.sleep(0.25)
 
     if not match_ids:
         raise RuntimeError("Không lấy được mã trận đấu nào từ Riot API.")
 
-    # 3. Phân tích các bàn cờ Xếp Hạng Set 19
-    boards = []
-    detected_patch = None
+    # 3. Phân tích các bàn cờ Xếp Hạng Set 19 (kèm trạng thái trang bị / sao của từng tướng)
+    boards: list[tuple[int, int, set[str], set[str]]] = []
+    detected_client_version = None
 
     for mid in match_ids:
         try:
             match = http_get_json(f"{reg_base}/tft/match/v1/matches/{mid}", headers=headers)
+        except urllib.error.HTTPError as e:
+            if e.code in (401, 403):
+                raise RuntimeError(f"RIOT_API_KEY hết hạn giữa chừng (HTTP {e.code}).") from e
+            print(f"[warn] Bỏ qua trận {mid} ({e.code}): {e.reason}")
+            time.sleep(0.25)
+            continue
         except Exception as e:
             print(f"[warn] Bỏ qua trận {mid}: {e}")
-            time.sleep(0.2)
+            time.sleep(0.25)
             continue
-        time.sleep(0.15)
+        time.sleep(0.25)
 
         info = match.get("info", {})
         is_set_19 = (info.get("tft_set_number") == 19) or ("19" in str(info.get("tft_set_core_name", "")))
         if not is_set_19:
             continue
-        # Ưu tiên trận Xếp Hạng chuẩn (queue_id 1100); bỏ qua Hyper Roll / Double Up nếu khác
         qid = info.get("queue_id")
         if qid is not None and qid not in (1100, 1090):
             continue
 
         gv = str(info.get("game_version", ""))
         m_ver = re.search(r"(\d+\.\d+)", gv)
-        if m_ver and not detected_patch:
-            detected_patch = m_ver.group(1)
+        if m_ver and not detected_client_version:
+            detected_client_version = m_ver.group(1)
 
         for p in info.get("participants", []):
             placement = int(p.get("placement", 8))
             level = int(p.get("level", 8))
+            p_traits = p.get("traits", [])
             units = set()
+            carry_units = set()
             for u in p.get("units", []):
-                cname = map_riot_unit_name(u.get("character_id", ""))
-                if cname:
-                    units.add(cname)
+                cname = map_riot_unit_name(u.get("character_id", ""), p_traits)
+                if not cname:
+                    continue
+                units.add(cname)
+                item_list = u.get("itemNames") or u.get("items") or []
+                tier = int(u.get("tier", 1) or 1)
+                if is_carry_unit_instance(cname, len(item_list), tier):
+                    carry_units.add(cname)
             if len(units) < 5:
                 continue
-            boards.append((placement, level, units))
+            boards.append((placement, level, units, carry_units))
 
     if len(boards) < 24:
         raise RuntimeError(f"Chưa đủ dữ liệu Set 19 ({len(boards)} bàn cờ) để cập nhật thống kê.")
@@ -400,7 +496,7 @@ def update_from_riot_api(meta: dict, api_key: str, platform: str, region: str, m
         meta,
         boards,
         source_label=f"Riot TFT API ({platform.upper()} Challenger • {len(boards)} boards)",
-        detected_patch=detected_patch,
+        detected_client_version=detected_client_version,
     )
 
 
@@ -410,8 +506,8 @@ def main() -> int:
     parser.add_argument("--refresh-patch", action="store_true", help="Cập nhật timestamp khi sync local")
     parser.add_argument("--platform", default=os.environ.get("RIOT_PLATFORM", "kr"), help="Cụm server (kr, vn2, na1, euw1...)")
     parser.add_argument("--region", default=os.environ.get("RIOT_REGION", "asia"), help="Khu vực routing (asia, sea, americas, europe)")
-    parser.add_argument("--max-players", type=int, default=15, help="Số người chơi top lấy mẫu")
-    parser.add_argument("--max-matches", type=int, default=35, help="Số trận đấu lấy mẫu")
+    parser.add_argument("--max-players", type=int, default=20, help="Số người chơi top lấy mẫu")
+    parser.add_argument("--max-matches", type=int, default=65, help="Số trận đấu lấy mẫu")
     args = parser.parse_args()
 
     meta = load_existing_meta()
@@ -432,9 +528,9 @@ def main() -> int:
         print(f"[ok] Đã cập nhật Meta tự động từ Riot API: {updated['source']} (Patch {updated['patch']}).")
         return 0
     except Exception as exc:
-        print(f"[warn] Không thể cập nhật từ Riot API ({exc}) -> giữ nguyên meta.json và đồng bộ meta-data.js.")
-        write_meta_files(meta)
-        return 0
+        # Khi ĐÃ cấu hình RIOT_API_KEY nhưng lỗi (vd 401/403 key hết hạn): báo lỗi rõ và trả về exit code 1 để Actions báo đỏ!
+        print(f"[ERROR] Cập nhật Meta từ Riot API thất bại: {exc}", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":
