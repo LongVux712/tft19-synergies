@@ -43,6 +43,7 @@
       font-family: 'Inter', system-ui, sans-serif;
       -webkit-tap-highlight-color: transparent;
       overflow-x: hidden;
+      padding-bottom: env(safe-area-inset-bottom);
     }
     /* Viền & màu nền theo giá tiền tướng */
     .cost-1 { border-color: #64748b; background: linear-gradient(145deg, rgba(51,65,85,0.45), rgba(15,23,42,0.9)); }
@@ -390,7 +391,7 @@
   </div>
 
   <!-- Header -->
-  <header class="sticky top-0 z-30 bg-tft-bg/95 backdrop-blur-md border-b border-tft-border">
+  <header class="sticky top-0 z-30 bg-tft-bg/95 backdrop-blur-md border-b border-tft-border" style="padding-top: env(safe-area-inset-top);">
     <div class="max-w-7xl mx-auto px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-2.5">
         <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500 to-rose-600 flex items-center justify-center text-white font-black text-lg shadow-lg shadow-amber-500/20">✦</div>
