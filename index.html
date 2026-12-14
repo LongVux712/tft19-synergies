@@ -1183,6 +1183,9 @@
 
             <!-- Unlock Feasibility Checklist for Units on Hex Board -->
             <div id="builder-unlock-guide" class="hidden pt-2 border-t border-tft-border/70 space-y-1.5"></div>
+
+            <!-- Live Team Summary & Short Playstyle Guide -->
+            <div id="builder-play-guide" class="hidden pt-2 border-t border-tft-border/70 space-y-2"></div>
           </div>
         </div>
 
@@ -4131,6 +4134,305 @@
       return `<div class="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-tft-border/50"><span class="text-[10px] font-bold text-slate-400">🧰 Tiện ích:</span>${chips.join('')}</div>`;
     }
 
+    const MELEE_CARRY_NAMES = new Set([
+      'Yone', 'Yasuo', 'Qiyana', 'Kayn', 'Sett', 'Viego', 'Ekko', 'Evelynn',
+      'Katarina', 'Gwen', 'Akali (K/DA)', 'Akali (True Damage)', 'Lee Sin', 'Olaf', 'Renekton'
+    ]);
+    const AS_AD_CARRY_NAMES = new Set([
+      'Ashe', 'Zeri', 'Jinx', 'Aphelios', 'Vayne', 'Draven', 'Xayah', 'Yunara', 'Smeech', 'Kai\'Sa'
+    ]);
+    const AS_AP_CARRY_NAMES = new Set(['Kayle', 'Twisted Fate', 'Sona', 'Lulu']);
+
+    function suggestCarryItemsForChamp(champ, util, activeHero) {
+      if (!champ) return 'Linh hoạt theo mảnh đồ';
+      if (activeHero && activeHero.champ === champ.name && Array.isArray(activeHero.items) && activeHero.items.length > 0) {
+        return activeHero.items.join(' • ');
+      }
+      const dt = getChampDmgType(champ);
+      const isMelee = MELEE_CARRY_NAMES.has(champ.name)
+        || champ.traits.includes('Ngoại Đạo')
+        || champ.traits.includes('Đồ Tể')
+        || champ.traits.includes('Biên Đạo');
+      const needSunder = util && util.sunder && util.sunder.status !== 'ok';
+      const needShred = util && util.shred && util.shred.status !== 'ok';
+
+      if (dt === 'ad') {
+        if (isMelee) return 'Huyết Kiếm • Quyền Năng Khổng Lồ • Móng Vuốt Sterak';
+        if (AS_AD_CARRY_NAMES.has(champ.name) || champ.traits.includes('Tốc Kích')) {
+          return `Cuồng Đao Guinsoo • Vô Cực Kiếm • ${needSunder ? 'Cung Xanh' : 'Diệt Khổng Lồ'}`;
+        }
+        return `Ngọn Giáo Shojin • Vô Cực Kiếm • ${needSunder ? 'Cung Xanh' : 'Diệt Khổng Lồ'}`;
+      }
+      if (isMelee) return 'Bàn Tay Công Lý • Găng Bảo Thạch • Áo Choàng Bóng Tối';
+      if (AS_AP_CARRY_NAMES.has(champ.name)) {
+        return `Cuồng Đao Guinsoo • Nanh Nashor • ${needShred ? 'Trượng Hư Không' : 'Găng Bảo Thạch'}`;
+      }
+      return `Ngọn Giáo Shojin • Găng Bảo Thạch • ${needShred ? 'Trượng Hư Không' : 'Mũ Phù Thủy'}`;
+    }
+
+    function suggestTankItems(util, dmgProfile) {
+      const items = [];
+      const prof = dmgProfile ? dmgProfile.profile : '';
+      if (util && util.sunder && util.sunder.status !== 'ok' && (prof === 'ad' || prof === 'hybrid')) {
+        items.push('Giáp Vai Nguyệt Thần');
+      }
+      if (util && util.shred && util.shred.status !== 'ok' && (prof === 'ap' || prof === 'hybrid')) {
+        items.push('Nỏ Sét');
+      }
+      if (util && util.wound && util.wound.status !== 'ok') {
+        items.push('Áo Choàng Lửa');
+      }
+      const coreTank = ['Giáp Máu Warmog', 'Thú Tượng Thạch Giáp', 'Trái Tim Kiên Định'];
+      for (const it of coreTank) {
+        if (items.length < 3 && !items.includes(it)) items.push(it);
+      }
+      return items.slice(0, 3).join(' • ');
+    }
+
+    function buildTeamPlayGuide(team) {
+      if (!team || !Array.isArray(team.champIds) || team.champIds.length === 0) return null;
+      const champs = team.champIds.map(id => CHAMP_BY_ID.get(id)).filter(Boolean);
+      if (champs.length === 0) return null;
+
+      const matchedRef = team.matchedMetaComp || null;
+      const metaComp = matchedRef
+        ? ((activeMetaData.comps || []).find(c => c.id === matchedRef.id) || null)
+        : null;
+      const rawHero = getActiveHeroAugment();
+      const activeHero = (rawHero && champs.some(c => c.name === rawHero.champ)) ? rawHero : null;
+      const cwMap = (activeMetaData && activeMetaData.carryWeights) || {};
+      const twMap = (activeMetaData && activeMetaData.tankWeights) || {};
+      const coreSet = new Set(metaComp ? metaComp.core : []);
+
+      // Xác định 1–2 Chủ lực (Carry) và 1–2 Tank chính thực tế nhất
+      const dmgUnits = champs.filter(c => getChampRole(c) === 'dmg').sort((a, b) => {
+        const sA = (activeHero && activeHero.champ === a.name ? 120 : 0)
+          + (coreSet.has(a.name) ? 40 : 0)
+          + (cwMap[a.name] || 0) * 2
+          + (isMetaCarryChamp(a) ? 14 : 0)
+          + a.cost * 6;
+        const sB = (activeHero && activeHero.champ === b.name ? 120 : 0)
+          + (coreSet.has(b.name) ? 40 : 0)
+          + (cwMap[b.name] || 0) * 2
+          + (isMetaCarryChamp(b) ? 14 : 0)
+          + b.cost * 6;
+        return sB - sA || b.cost - a.cost || a.name.localeCompare(b.name, 'vi');
+      });
+
+      const tankUnits = champs.filter(c => getChampRole(c) === 'tank').sort((a, b) => {
+        const sA = (a.name === 'Tibbers' || a.name === 'Baron Nashor' ? 45 : 0)
+          + (coreSet.has(a.name) ? 18 : 0)
+          + (twMap[a.name] || 0) * 1.5
+          + a.cost * 9;
+        const sB = (b.name === 'Tibbers' || b.name === 'Baron Nashor' ? 45 : 0)
+          + (coreSet.has(b.name) ? 18 : 0)
+          + (twMap[b.name] || 0) * 1.5
+          + b.cost * 9;
+        return sB - sA || b.cost - a.cost || a.name.localeCompare(b.name, 'vi');
+      });
+
+      const mainCarries = dmgUnits.slice(0, 2);
+      const mainTanks = tankUnits.slice(0, 2);
+      const primaryCarry = mainCarries[0] || champs[champs.length - 1];
+      const carryNamesStr = mainCarries.length > 0 ? mainCarries.map(c => c.name).join(', ') : 'Linh hoạt';
+      const tankNamesStr = mainTanks.length > 0 ? mainTanks.map(c => c.name).join(', ') : 'Đấu sĩ tuyến trước';
+
+      // Top 2–3 tộc/hệ chủ đạo
+      const topTraits = (team.activeRegular || []).slice(0, 3).map(t => `${t.count}${t.trait === 'K/DA' ? '★' : ''} ${t.trait}`);
+      const topTraitsStr = topTraits.length > 0 ? topTraits.join(' + ') : 'Khung linh hoạt';
+
+      // Xác định nhịp độ & lối chơi (Tempo)
+      const high5Units = champs.filter(c => c.cost >= 5);
+      const high5Plus = high5Units.length;
+      const hasSona = team.champIds.includes(SONA_ID);
+      const maxCost = champs.reduce((m, c) => Math.max(m, c.cost), 1);
+      const carryIsLowCost = !!(primaryCarry && primaryCarry.cost <= 3);
+
+      let tempoTag = '⚡ Fast 8';
+      let tempoCls = 'bg-amber-500/20 border-amber-400/45 text-amber-200';
+      let tempoTip = '';
+
+      if (activeHero) {
+        tempoTag = `🦸 Lõi ${activeHero.champ}`;
+        tempoCls = 'bg-violet-500/25 border-violet-400/55 text-violet-100';
+        tempoTip = `Lõi Anh Hùng ${activeHero.name}: ưu tiên Slow Roll cấp ${activeHero.level || 6}–7 kiếm ${activeHero.champ} 3★ làm chủ lực chính, sau đó lên cấp bổ sung tròn hệ.`;
+      } else if (state.activeAugmentPreset === 'trait_tracker' && team.totalSlots === 7) {
+        tempoTag = '🧭 Trait Tracker Lv7';
+        tempoCls = 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200';
+        tempoTip = `Lên cấp 7 kích ngay ${team.regularActiveCount} tộc/hệ (0 tướng mở khóa, 0 dư) để nổ lõi lấy 6 Ấn rồi xoay khung cao tiền về cuối trận.`;
+      } else if (state.sortBy === 'bronze_count' || (team.bronzeCount || 0) >= 7) {
+        tempoTag = `🥉 Bronze (${team.bronzeCount} Đồng)`;
+        tempoCls = 'bg-amber-900/45 border-amber-500/55 text-amber-200';
+        tempoTip = `Đánh giữ máu và giữ đúng ${team.bronzeCount} mốc Đồng kích hoạt (0 dư) để ăn tối đa chỉ số từ lõi Bronze for Life.`;
+      } else if (team.totalSlots >= 9 || hasSona || high5Plus >= 3) {
+        const high5Names = high5Units.slice(0, 3).map(c => c.name).join(', ');
+        tempoTag = team.totalSlots >= 9 || hasSona ? '🚀 Fast 9' : '🚀 Fast 8 → 9';
+        tempoCls = 'bg-rose-500/20 border-rose-400/45 text-rose-200';
+        tempoTip = team.totalSlots >= 9 || hasSona
+          ? `Giữ máu bằng khung tạm rẻ đầu game (lắp sẵn đồ cho tướng cầm hộ), eco mạnh lên cấp ${Math.max(9, team.totalSlots)} (vòng 5-1/5-2) để hoàn thiện dàn 5–7 vàng (${high5Names || carryNamesStr}).`
+          : `Đội hình có ${high5Plus} tướng 5 vàng (${high5Names}): ổn định bàn ở cấp 8 (vòng 4-2) rồi ưu tiên lên cấp 9 để dễ roll đủ tướng 5 vàng 2★.`;
+      } else if (
+        carryIsLowCost && (
+          team.totalSlots <= 7
+          || (metaComp && metaComp.level <= 7)
+          || (primaryCarry.cost <= 2 && maxCost <= 4)
+          || (primaryCarry.cost === 3 && maxCost <= 4 && champs.filter(c => c.cost === 4).length <= 1)
+        )
+      ) {
+        const isLowRoll = primaryCarry.cost <= 2;
+        tempoTag = isLowRoll ? '🎲 Reroll Cấp 6' : '🎲 Reroll Cấp 7';
+        tempoCls = 'bg-sky-500/20 border-sky-400/45 text-sky-200';
+        const rollTargets = mainCarries.filter(c => c.cost <= 3).map(c => c.name).join(', ') || carryNamesStr;
+        tempoTip = isLowRoll
+          ? `Tích 50 vàng rồi Slow Roll ở cấp 6 kiếm ${rollTargets} 3★ (giữ máu tốt ở giai đoạn 3), xong mới đẩy cấp ghép tròn hệ.`
+          : `Đánh giữ máu lên cấp 7 (vòng 3-5 / 4-1), Slow Roll ở mốc 50 vàng kiếm ${rollTargets} 3★ làm điều kiện thắng.`;
+      } else {
+        tempoTag = '⚡ Fast 8';
+        tempoCls = 'bg-amber-500/20 border-amber-400/45 text-amber-200';
+        tempoTip = `Giữ máu giai đoạn đầu bằng khung cầm đồ tạm, lên cấp 8 ở vòng 4-2 rồi roll mạnh hoàn thiện ${carryNamesStr} & ${tankNamesStr} 2★.`;
+      }
+
+      const summaryText = `Chủ lực: ${carryNamesStr} • Dàn chắn: ${tankNamesStr} • Trọng tâm: ${topTraitsStr}`;
+      const metaNote = metaComp && metaComp.note ? metaComp.note : '';
+
+      // Gợi ý trang bị chuẩn cho Carry & Tank
+      const carryItems = suggestCarryItemsForChamp(primaryCarry, team.utilities, activeHero);
+      const tankItems = suggestTankItems(team.utilities, team.dmgProfile);
+
+      // Mẹo xếp cờ & cơ chế riêng của từng tướng/hệ trong đội hình
+      const tips = [];
+      if (activeHero && activeHero.posTip) {
+        tips.push(activeHero.posTip);
+      } else {
+        tips.push(`Xếp dàn chắn (${tankNamesStr}) hàng 1 che tuyến sau; đặt chủ lực (${carryNamesStr}) góc an toàn hàng 4 và đảo cánh né khống chế.`);
+      }
+      if (champs.some(c => c.name === 'Amumu')) {
+        tips.push('Amumu (Emo): đặt đứng tách 1 mình (không kề ô đồng minh) để kích nội tại.');
+      }
+      if (champs.some(c => c.name === 'Tibbers')) {
+        tips.push('Tibbers đặt giữa hàng 1 làm khiên chính; đặt Annie ở góc hàng 4.');
+      }
+      if (hasSona && team.sonaBand) {
+        tips.push(`Sona: chọn ban nhạc ${team.sonaBand} để giữ tròn hệ 0 dư.`);
+      }
+      if (team.kdaTargetStars && team.kdaTargetStars >= 3) {
+        tips.push(`K/DA cần đạt mốc ${team.kdaTargetStars}★ tổng (ưu tiên lên 3★ tướng K/DA 1–3 vàng).`);
+      }
+      const collabInTeam = champs.filter(c => state.collabIds.has(c.id)).map(c => c.name);
+      if (collabInTeam.length > 0) {
+        tips.push(`Phụ thuộc hệ Collab trận này (${collabInTeam.join(', ')}).`);
+      }
+
+      const unlocks = (team.unlockDetails || []).map(u => ({
+        name: u.name,
+        cond: u.cond,
+        ok: u.ok,
+        reason: u.reason
+      }));
+
+      const emblems = (activeHero && activeHero.emblems && activeHero.emblems.length > 0)
+        ? activeHero.emblems
+        : ((metaComp && metaComp.emblems && metaComp.emblems.length > 0) ? metaComp.emblems : []);
+
+      return {
+        tempoTag,
+        tempoCls,
+        summaryText,
+        tempoTip,
+        metaNote,
+        primaryCarryName: primaryCarry ? primaryCarry.name : carryNamesStr,
+        carryNamesStr,
+        tankNamesStr,
+        carryItems,
+        tankItems,
+        tips,
+        unlocks,
+        emblems
+      };
+    }
+
+    function toggleResultGuide(idx) {
+      const panel = document.getElementById(`result-guide-${idx}`);
+      const btn = document.getElementById(`result-guide-btn-${idx}`);
+      if (!panel || !btn) return;
+      const isHidden = panel.classList.toggle('hidden');
+      btn.textContent = isHidden ? '📖 Hướng dẫn ▾' : '📖 Thu gọn ▴';
+      btn.setAttribute('aria-expanded', isHidden ? 'false' : 'true');
+    }
+
+    function renderPlayGuideDetailHtml(guide, showEmblems = true) {
+      if (!guide) return '';
+      const unlockRow = guide.unlocks.length > 0
+        ? `
+          <div class="flex items-start gap-1.5">
+            <span class="text-amber-300 font-bold shrink-0">🔓 Mở khóa:</span>
+            <span class="text-slate-200">${guide.unlocks.map(u => `<strong class="${u.ok ? 'text-amber-200' : 'text-rose-300'}">${escapeHtml(u.name)}</strong> (${escapeHtml(u.cond)})`).join(' • ')}</span>
+          </div>
+        `
+        : '';
+      const emblemRow = (showEmblems && guide.emblems.length > 0)
+        ? `
+          <div class="flex flex-wrap items-center gap-1 pt-0.5">
+            <span class="text-sky-300 font-bold">🏅 Ấn hợp bài:</span>
+            ${guide.emblems.map(tr => `
+              <button type="button" data-val="${escapeAttr(tr)}" onclick="addEmblemByName(this.dataset.val)"
+                class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-sky-500/15 hover:bg-sky-500/30 border border-sky-500/40 text-sky-200 text-[10px] font-semibold transition">
+                ${renderTraitIcon(tr, 'w-3 h-3')}
+                <span>+1 ${escapeHtml(tr)}</span>
+              </button>
+            `).join('')}
+          </div>
+        `
+        : '';
+
+      return `
+        <div class="space-y-1.5 text-[11px] leading-relaxed">
+          <div class="flex items-start gap-1.5">
+            <span class="text-amber-300 font-bold shrink-0">🎯 Lối chơi:</span>
+            <span class="text-slate-200">${escapeHtml(guide.tempoTip)}${guide.metaNote ? ` <span class="text-slate-400">(${escapeHtml(guide.metaNote)})</span>` : ''}</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+            <div class="px-2 py-1.5 rounded-lg bg-slate-900/80 border border-tft-border/70">
+              <div class="text-[10px] font-extrabold text-orange-300">⚔️ Đồ Chủ lực (${escapeHtml(guide.primaryCarryName)})</div>
+              <div class="text-slate-200 font-medium mt-0.5">${escapeHtml(guide.carryItems)}</div>
+            </div>
+            <div class="px-2 py-1.5 rounded-lg bg-slate-900/80 border border-tft-border/70">
+              <div class="text-[10px] font-extrabold text-cyan-300">🛡️ Đồ Tank (${escapeHtml(guide.tankNamesStr)})</div>
+              <div class="text-slate-200 font-medium mt-0.5">${escapeHtml(guide.tankItems)}</div>
+            </div>
+          </div>
+          ${unlockRow}
+          <div class="flex items-start gap-1.5">
+            <span class="text-cyan-300 font-bold shrink-0">⬡ Xếp cờ:</span>
+            <span class="text-slate-300">${guide.tips.map(t => escapeHtml(t)).join(' • ')}</span>
+          </div>
+          ${emblemRow}
+        </div>
+      `;
+    }
+
+    function renderResultPlayGuideBlock(team, idx) {
+      const guide = buildTeamPlayGuide(team);
+      if (!guide) return '';
+      return `
+        <div class="pt-1.5 border-t border-tft-border/50 space-y-1.5">
+          <div class="flex flex-wrap items-center justify-between gap-1.5">
+            <div class="flex flex-wrap items-center gap-1.5 min-w-0 flex-1 text-[11px]">
+              <span class="px-1.5 py-0.5 rounded-md border text-[10px] font-extrabold shrink-0 ${guide.tempoCls}">${escapeHtml(guide.tempoTag)}</span>
+              <span class="text-slate-300 truncate sm:whitespace-normal" title="${escapeAttr(guide.summaryText)}">${escapeHtml(guide.summaryText)}</span>
+            </div>
+            <button id="result-guide-btn-${idx}" type="button" onclick="toggleResultGuide(${idx})" aria-expanded="false"
+              class="px-2 py-0.5 rounded-md bg-slate-800/90 hover:bg-slate-700 border border-tft-border text-[10px] font-bold text-amber-200 transition shrink-0">
+              📖 Hướng dẫn ▾
+            </button>
+          </div>
+          <div id="result-guide-${idx}" class="hidden p-2.5 rounded-xl bg-slate-950/70 border border-tft-border/80">
+            ${renderPlayGuideDetailHtml(guide, true)}
+          </div>
+        </div>
+      `;
+    }
+
     function renderBuilderUtilityPanel(util, dmgProfile) {
       if (!util) return '';
       const cards = [
@@ -6990,6 +7292,7 @@
             ${regTraitsHtml}${uniqTraitsHtml}${wastedHtml}
           </div>
           ${renderResultUtilityBar(team.utilities, team.dmgProfile)}
+          ${renderResultPlayGuideBlock(team, idx)}
         </article>
       `;
     }
@@ -7959,6 +8262,29 @@
         } else {
           unlockGuideEl.classList.add('hidden');
           unlockGuideEl.innerHTML = '';
+        }
+      }
+
+      const builderGuideEl = document.getElementById('builder-play-guide');
+      if (builderGuideEl) {
+        if (ids.length >= 2) {
+          const bGuide = buildTeamPlayGuide(ev);
+          if (bGuide) {
+            builderGuideEl.classList.remove('hidden');
+            builderGuideEl.innerHTML = `
+              <div class="flex flex-wrap items-center justify-between gap-1.5">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-xs font-bold text-amber-300">📖 Tóm tắt &amp; Hướng dẫn chơi</span>
+                  <span class="px-1.5 py-0.5 rounded-md border text-[10px] font-extrabold ${bGuide.tempoCls}">${escapeHtml(bGuide.tempoTag)}</span>
+                </div>
+                <span class="text-[10px] text-slate-400">${escapeHtml(bGuide.summaryText)}</span>
+              </div>
+              ${renderPlayGuideDetailHtml(bGuide, false)}
+            `;
+          }
+        } else {
+          builderGuideEl.classList.add('hidden');
+          builderGuideEl.innerHTML = '';
         }
       }
 
