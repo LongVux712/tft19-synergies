@@ -430,57 +430,61 @@
   <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-4 py-3 space-y-3">
 
     <!-- Dynamic Match Config Bar: Collab, Sona & Akali -->
-    <section class="rounded-2xl bg-gradient-to-r from-purple-950/50 via-tft-panel to-amber-950/35 border border-purple-500/35 p-3">
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2 flex-wrap">
+    <section class="rounded-2xl bg-gradient-to-r from-purple-950/50 via-tft-panel to-amber-950/35 border border-purple-500/35 p-2.5 sm:p-3">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <div class="flex items-center gap-1.5 flex-wrap">
           <span class="px-2 py-0.5 rounded-md bg-purple-500/25 border border-purple-400/40 text-purple-200 text-[11px] font-extrabold">★ CÀI ĐẶT TRẬN ĐẤU</span>
-          <span class="text-xs text-slate-300">Hệ <strong class="text-purple-300">Collab</strong> (<span id="collab-count">0</span> tướng) • <strong class="text-amber-300">Sona</strong> &amp; <strong class="text-fuchsia-300">Akali</strong></span>
+          <span class="px-2 py-0.5 rounded-md bg-slate-900/85 border border-purple-500/35 text-[11px] text-slate-200 font-semibold">
+            Collab: <strong id="collab-count" class="text-purple-300">0</strong>
+          </span>
           <span id="collab-preset-badge" class="hidden px-2 py-0.5 rounded-md bg-purple-600/30 border border-purple-400/50 text-purple-100 text-[10px] font-bold"></span>
+          <span id="sona-status-pill" class="px-2 py-0.5 rounded-md bg-slate-900/85 border border-amber-500/30 text-[10px] font-bold text-amber-200/90">🎵 Sona: Auto</span>
+          <span id="akali-status-pill" class="px-2 py-0.5 rounded-md bg-slate-900/85 border border-fuchsia-500/30 text-[10px] font-bold text-fuchsia-200/90">🎸 Akali: Auto</span>
         </div>
         <button id="btn-toggle-collab-bar" type="button" onclick="toggleSection('collab-bar-body', 'btn-toggle-collab-bar')"
-          class="px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-[11px] font-semibold text-slate-300 transition">
+          class="px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-[11px] font-semibold text-slate-300 transition shrink-0">
           Thu gọn ▲
         </button>
       </div>
 
-      <div id="collab-bar-body" class="mt-3 grid grid-cols-1 lg:grid-cols-12 gap-3">
+      <div id="collab-bar-body" class="mt-2.5 grid grid-cols-1 lg:grid-cols-12 gap-2.5">
         <!-- Collab Picker -->
         <div class="lg:col-span-7 space-y-2">
-          <div class="flex flex-wrap items-center gap-2">
+          <div class="flex flex-wrap items-center gap-1.5">
             <div class="relative flex-1 min-w-[200px]">
               <input id="collab-search" type="text" autocomplete="off" placeholder="Gõ 1–2 tướng Collab thấy trong trận (vd: elise ahri) để chọn cả bộ..."
                 oninput="renderCollabDropdown(false)" onfocus="renderCollabDropdown(false)" onkeydown="onCollabSearchKeydown(event)"
-                class="w-full bg-slate-950/90 border border-purple-500/40 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-400" />
+                class="w-full bg-slate-950/90 border border-purple-500/40 rounded-xl px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-400" />
               <div id="collab-dropdown" class="hidden absolute left-0 right-0 top-full mt-1 max-h-72 overflow-y-auto rounded-xl bg-slate-900 border border-tft-border shadow-2xl z-30"></div>
             </div>
             <button id="btn-collab-presets" type="button" onclick="toggleCollabPresetsList()"
-              class="px-3 py-2 rounded-xl bg-indigo-600/25 hover:bg-indigo-600/40 border border-indigo-400/45 text-indigo-200 text-xs font-bold transition"
+              class="px-2.5 py-1.5 rounded-xl bg-indigo-600/25 hover:bg-indigo-600/40 border border-indigo-400/45 text-indigo-200 text-xs font-bold transition"
               title="Xem toàn bộ 40 bộ biến thể Collab cố định của Mùa 19">
               📋 40 Bộ
             </button>
             <button type="button" onclick="randomizeCollab()"
-              class="px-3 py-2 rounded-xl bg-purple-600/25 hover:bg-purple-600/40 border border-purple-500/40 text-purple-200 text-xs font-bold transition"
+              class="px-2.5 py-1.5 rounded-xl bg-purple-600/25 hover:bg-purple-600/40 border border-purple-500/40 text-purple-200 text-xs font-bold transition"
               title="Chọn ngẫu nhiên 1 trong 40 bộ Collab cố định">
               🎲 Random Bộ
             </button>
-            <button type="button" onclick="clearCollab()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-semibold transition">
+            <button type="button" onclick="clearCollab()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-semibold transition">
               Xóa
             </button>
           </div>
-          <div id="collab-chips" class="flex flex-wrap gap-1.5 min-h-[28px] items-center"></div>
+          <div id="collab-chips" class="flex flex-wrap gap-1.5 min-h-[26px] items-center"></div>
           <div id="collab-variation-suggest" class="hidden flex-wrap items-center gap-1.5 pt-0.5"></div>
         </div>
 
         <!-- Sona & Akali Band Selectors -->
         <div class="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <div class="rounded-xl bg-slate-950/60 border border-amber-500/30 p-2.5 flex flex-col justify-center gap-1.5">
-            <label for="sona-band-select" class="text-xs font-bold text-amber-300 flex items-center justify-between gap-1">
+          <div class="rounded-xl bg-slate-950/60 border border-amber-500/30 p-2 flex flex-col justify-center gap-1">
+            <label for="sona-band-select" class="text-[11px] font-bold text-amber-300 flex items-center justify-between gap-1">
               <span>🎵 Ban Nhạc Sona (7v)</span>
               <span class="text-[10px] font-medium text-slate-400 shrink-0">1 Tộc</span>
             </label>
             <select id="sona-band-select" onchange="setSonaBand(this.value)"
-              class="w-full bg-slate-900 border border-amber-500/40 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-amber-400">
-              <option value="AUTO">✨ Tự động chọn ban nhạc đẹp nhất (Auto)</option>
+              class="w-full bg-slate-900 border border-amber-500/40 rounded-lg px-2 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-amber-400">
+              <option value="AUTO">✨ Tự động đẹp nhất (Auto)</option>
               <option value="Heartsteel">Heartsteel (Cố định)</option>
               <option value="Ionic Spark">Ionic Spark (Cố định)</option>
               <option value="K/DA">K/DA (Cố định)</option>
@@ -489,14 +493,14 @@
             </select>
           </div>
 
-          <div class="rounded-xl bg-slate-950/60 border border-fuchsia-500/35 p-2.5 flex flex-col justify-center gap-1.5">
-            <label for="akali-band-select" class="text-xs font-bold text-fuchsia-300 flex items-center justify-between gap-1">
+          <div class="rounded-xl bg-slate-950/60 border border-fuchsia-500/35 p-2 flex flex-col justify-center gap-1">
+            <label for="akali-band-select" class="text-[11px] font-bold text-fuchsia-300 flex items-center justify-between gap-1">
               <span>🎸 Ban Nhạc Akali (5v)</span>
               <span class="text-[10px] font-medium text-slate-400 shrink-0">K/DA · TD</span>
             </label>
             <select id="akali-band-select" onchange="setAkaliBand(this.value)"
-              class="w-full bg-slate-900 border border-fuchsia-500/45 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-fuchsia-400">
-              <option value="AUTO">✨ Tự động chọn ban nhạc đẹp nhất (Auto)</option>
+              class="w-full bg-slate-900 border border-fuchsia-500/45 rounded-lg px-2 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-fuchsia-400">
+              <option value="AUTO">✨ Tự động đẹp nhất (Auto)</option>
               <option value="K/DA">K/DA (Cố định)</option>
               <option value="True Damage">True Damage (Cố định)</option>
             </select>
@@ -508,13 +512,16 @@
     <!-- ===================== TAB 1: PERFECT SYNERGIES SOLVER ===================== -->
     <section id="tab-solver" class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
 
-      <!-- Left Column: Filters -->
-      <aside class="lg:col-span-4 rounded-2xl bg-tft-panel border border-tft-border p-3 space-y-3">
+      <!-- Left Column: Compact Grouped Filters -->
+      <aside class="lg:col-span-4 lg:sticky lg:top-[64px] rounded-2xl bg-tft-panel border border-tft-border p-3 space-y-2.5">
         <div class="flex items-center justify-between gap-2 pb-2 border-b border-tft-border">
-          <h2 class="text-sm font-extrabold text-white flex items-center gap-1.5">
-            <span>⚙️</span> Bộ Lọc Đội Hình
-          </h2>
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <h2 class="text-sm font-extrabold text-white flex items-center gap-1.5 truncate">
+              <span>⚙️</span> Bộ Lọc Đội Hình
+            </h2>
+            <span class="px-1.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/35 text-[10px] font-extrabold text-emerald-300 shrink-0" title="Chỉ tìm đội hình Hoàn Hảo — không có tộc/hệ dư">✦ 0 Dư</span>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
             <button type="button" onclick="resetAllFilters()" class="text-[11px] font-semibold text-rose-400 hover:text-rose-300 transition">Đặt lại</button>
             <button id="btn-toggle-filter" type="button" onclick="toggleSection('filter-body', 'btn-toggle-filter')"
               class="lg:hidden px-2 py-1 rounded-lg bg-slate-800 text-[11px] font-semibold text-slate-300">
@@ -523,170 +530,203 @@
           </div>
         </div>
 
-        <div id="filter-body" class="space-y-3">
-          <!-- Perfect-only badge -->
-          <div class="px-2.5 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-[11px] text-emerald-300 font-semibold flex items-center justify-between">
-            <span>✦ Chế độ: Chỉ đội hình Hoàn Hảo</span>
-            <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-200 font-extrabold">0 Dư</span>
-          </div>
-
-          <!-- Level -->
-          <div class="grid grid-cols-1 gap-2">
-            <div>
-              <label for="filter-slots" class="block text-[11px] font-semibold text-slate-300 mb-1">Cấp độ (Số ô)</label>
-              <select id="filter-slots" onchange="scheduleAutoSolve(120)" class="w-full bg-slate-950 border border-tft-border rounded-xl px-2.5 py-2 text-xs font-bold text-white focus:outline-none focus:border-amber-500">
-                <option value="4">Cấp 4 (4 ô)</option>
-                <option value="5">Cấp 5 (5 ô)</option>
-                <option value="6">Cấp 6 (6 ô)</option>
-                <option value="7">Cấp 7 (7 ô)</option>
-                <option value="8" selected>Cấp 8 (8 ô)</option>
-                <option value="9">Cấp 9 (9 ô)</option>
-                <option value="10">Cấp 10 (10 ô)</option>
-              </select>
+        <div id="filter-body" class="space-y-2.5">
+          <!-- Always-Visible Core Config: Level + Unlock Rule -->
+          <div class="p-2.5 rounded-xl bg-slate-950/65 border border-amber-500/30 space-y-2">
+            <div class="grid grid-cols-12 gap-2">
+              <div class="col-span-5">
+                <label for="filter-slots" class="block text-[11px] font-bold text-slate-200 mb-1">🎯 Cấp độ</label>
+                <select id="filter-slots" onchange="scheduleAutoSolve(120)" class="w-full bg-slate-900 border border-tft-border rounded-lg px-2 py-1.5 text-xs font-bold text-white focus:outline-none focus:border-amber-500">
+                  <option value="4">Cấp 4 (4 ô)</option>
+                  <option value="5">Cấp 5 (5 ô)</option>
+                  <option value="6">Cấp 6 (6 ô)</option>
+                  <option value="7">Cấp 7 (7 ô)</option>
+                  <option value="8" selected>Cấp 8 (8 ô)</option>
+                  <option value="9">Cấp 9 (9 ô)</option>
+                  <option value="10">Cấp 10 (10 ô)</option>
+                </select>
+              </div>
+              <div class="col-span-7">
+                <label for="filter-unlock-mode" class="flex items-center justify-between text-[11px] font-bold text-amber-300 mb-1">
+                  <span>🔓 Mở khóa</span>
+                  <span class="text-[9px] font-semibold text-slate-400">32 tướng</span>
+                </label>
+                <select id="filter-unlock-mode" onchange="onUnlockModeChange(this.value)"
+                  class="w-full bg-slate-900 border border-tft-border rounded-lg px-2 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-amber-500">
+                  <option value="smart" selected>Thông minh (tự mở được)</option>
+                  <option value="no_unlock">Chỉ mở sẵn (0 nhiệm vụ)</option>
+                  <option value="all">Tất cả (kể cả khó mở)</option>
+                </select>
+              </div>
             </div>
-          </div>
-
-          <!-- Unlock Feasibility Rule (32 Unlockable Units) -->
-          <div class="p-2.5 rounded-xl bg-slate-950/65 border border-amber-500/30 space-y-1.5">
-            <label for="filter-unlock-mode" class="flex items-center justify-between text-xs font-bold text-amber-300">
-              <span>🔓 Quy Tắc Mở Khóa Tướng</span>
-              <span class="text-[10px] font-semibold text-slate-400">32 tướng</span>
-            </label>
-            <select id="filter-unlock-mode" onchange="onUnlockModeChange(this.value)"
-              class="w-full bg-slate-900 border border-tft-border rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-amber-500">
-              <option value="smart" selected>Thông minh — Chỉ ghép khi bài tự mở được</option>
-              <option value="no_unlock">Chỉ tướng mở sẵn (0 nhiệm vụ)</option>
-              <option value="all">Tất cả (Kể cả tướng khó mở)</option>
-            </select>
-            <p id="unlock-mode-desc" class="text-[10px] text-slate-400 leading-relaxed">
+            <p id="unlock-mode-desc" class="text-[10px] text-slate-400 leading-snug">
               Loại Smeech (Lv9 + 9 hệ), Sona (Lv10 + Collab), Baron (Malzahar), Pyke/Rakan... nếu chính đội hình không tự mở khóa được.
             </p>
           </div>
 
-          <!-- Tank & Damage Filter -->
-          <div class="grid grid-cols-2 gap-2 p-2.5 rounded-xl bg-slate-950/60 border border-tft-border">
-            <div>
-              <label for="filter-tank" class="block text-xs font-bold text-cyan-300 mb-1">🛡️ Tướng Tank</label>
-              <select id="filter-tank" onchange="scheduleAutoSolve(120)" class="w-full bg-slate-900 border border-tft-border rounded-lg px-2 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-cyan-500">
-                <option value="any">Bất kỳ</option>
-                <option value="min:1">Tối thiểu 1 (≥1)</option>
-                <option value="min:2">Tối thiểu 2 (≥2)</option>
-                <option value="min:3">Tối thiểu 3 (≥3)</option>
-                <option value="min:4">Tối thiểu 4 (≥4)</option>
-                <option value="min:5">Tối thiểu 5 (≥5)</option>
-                <option value="exact:1">Đúng 1 Tank (=1)</option>
-                <option value="exact:2">Đúng 2 Tank (=2)</option>
-                <option value="exact:3">Đúng 3 Tank (=3)</option>
-                <option value="exact:4">Đúng 4 Tank (=4)</option>
-                <option value="exact:5">Đúng 5 Tank (=5)</option>
-              </select>
+          <!-- Segmented Filter Sub-Tabs -->
+          <div id="filter-subtabs" class="grid grid-cols-[1.15fr_1.15fr_0.7fr] gap-1 p-1 rounded-xl bg-slate-950/90 border border-tft-border">
+            <button id="ftab-btn-champs" type="button" onclick="switchFilterSubtab('champs')"
+              class="px-1.5 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap transition flex items-center justify-center gap-1 bg-amber-500 text-slate-950 shadow">
+              <span>🎯 Tướng &amp; Hệ</span>
+              <span id="ftab-badge-champs" class="hidden px-1.5 py-0.2 rounded-full text-[9px] font-black leading-tight bg-slate-950/25 text-slate-950">0</span>
+            </button>
+            <button id="ftab-btn-roles" type="button" onclick="switchFilterSubtab('roles')"
+              class="px-1.5 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap transition flex items-center justify-center gap-1 text-slate-300 hover:text-white">
+              <span>🛡️ Vai trò &amp; Giá</span>
+              <span id="ftab-badge-roles" class="hidden px-1.5 py-0.2 rounded-full text-[9px] font-black leading-tight bg-cyan-500/25 text-cyan-200">0</span>
+            </button>
+            <button id="ftab-btn-kda" type="button" onclick="switchFilterSubtab('kda')"
+              class="px-1.5 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap transition flex items-center justify-center gap-1 text-slate-300 hover:text-white">
+              <span>⭐ K/DA</span>
+              <span id="ftab-badge-kda" class="hidden px-1.5 py-0.2 rounded-full text-[9px] font-black leading-tight bg-amber-500/25 text-amber-200">0</span>
+            </button>
+          </div>
+
+          <!-- Active Filters Summary Strip (chỉ hiện các bộ lọc đang bật ở tab phụ đang ẩn) -->
+          <div id="active-filters-summary" class="hidden flex-wrap items-center gap-1 px-2 py-1.5 rounded-xl bg-slate-950/70 border border-tft-border/80"></div>
+
+          <!-- Sub-Tab 1: Tướng & Tộc/Hệ & Ấn -->
+          <div id="filter-pane-champs" class="space-y-2.5">
+            <!-- Group A: Tướng Bắt Buộc & Loại Trừ -->
+            <div class="p-2.5 rounded-xl bg-slate-950/60 border border-tft-border space-y-2.5">
+              <!-- Must Include Champions -->
+              <div class="space-y-1.5">
+                <label for="include-search" class="block text-xs font-bold text-emerald-300">✅ Tướng Bắt Buộc Có</label>
+                <div class="relative">
+                  <input id="include-search" type="text" autocomplete="off" placeholder="Tìm theo tên hoặc tộc/hệ (kể cả Collab)..."
+                    oninput="renderChampPicker('include')" onfocus="renderChampPicker('include')"
+                    class="w-full bg-slate-900 border border-tft-border rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500" />
+                  <div id="include-dropdown" class="hidden absolute left-0 right-0 top-full mt-1 max-h-48 overflow-y-auto rounded-xl bg-slate-900 border border-tft-border shadow-2xl z-30"></div>
+                </div>
+                <div id="include-chips" class="flex flex-wrap gap-1.5"></div>
+              </div>
+
+              <!-- Exclude Champions -->
+              <div class="space-y-1.5 pt-2 border-t border-tft-border/60">
+                <label for="exclude-search" class="block text-xs font-bold text-rose-300">⛔ Tướng Loại Trừ</label>
+                <div class="relative">
+                  <input id="exclude-search" type="text" autocomplete="off" placeholder="Tìm tướng muốn bỏ qua..."
+                    oninput="renderChampPicker('exclude')" onfocus="renderChampPicker('exclude')"
+                    class="w-full bg-slate-900 border border-tft-border rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-rose-500" />
+                  <div id="exclude-dropdown" class="hidden absolute left-0 right-0 top-full mt-1 max-h-48 overflow-y-auto rounded-xl bg-slate-900 border border-tft-border shadow-2xl z-30"></div>
+                </div>
+                <div id="exclude-chips" class="flex flex-wrap gap-1.5"></div>
+              </div>
             </div>
-            <div>
-              <label for="filter-dmg" class="block text-xs font-bold text-orange-300 mb-1">⚔️ Tướng Dmg</label>
-              <select id="filter-dmg" onchange="scheduleAutoSolve(120)" class="w-full bg-slate-900 border border-tft-border rounded-lg px-2 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-orange-500">
-                <option value="any">Bất kỳ</option>
-                <option value="min:1">Tối thiểu 1 (≥1)</option>
-                <option value="min:2">Tối thiểu 2 (≥2)</option>
-                <option value="min:3">Tối thiểu 3 (≥3)</option>
-                <option value="min:4">Tối thiểu 4 (≥4)</option>
-                <option value="min:5">Tối thiểu 5 (≥5)</option>
-                <option value="exact:1">Đúng 1 Dmg (=1)</option>
-                <option value="exact:2">Đúng 2 Dmg (=2)</option>
-                <option value="exact:3">Đúng 3 Dmg (=3)</option>
-                <option value="exact:4">Đúng 4 Dmg (=4)</option>
-                <option value="exact:5">Đúng 5 Dmg (=5)</option>
-              </select>
-            </div>
-            <div class="col-span-2 pt-1 border-t border-tft-border/60">
-              <label for="filter-dmg-profile" class="block text-xs font-bold text-fuchsia-300 mb-1">⚡ Hướng Sát Thương Carry (AD / AP)</label>
-              <select id="filter-dmg-profile" onchange="scheduleAutoSolve(120)" class="w-full bg-slate-900 border border-tft-border rounded-lg px-2 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-fuchsia-500">
-                <option value="any">Tất cả (Vật lý / Phép thuật / Hỗn hợp)</option>
-                <option value="ad">🗡️ Sát thương vật lý (Carry AD)</option>
-                <option value="ap">🔮 Phép thuật (Carry AP)</option>
-                <option value="hybrid">⚡ Hỗn hợp (Carry AD + AP)</option>
-              </select>
+
+            <!-- Group B: Tộc/Hệ Bắt Buộc & Ấn -->
+            <div class="p-2.5 rounded-xl bg-slate-950/60 border border-tft-border space-y-2.5">
+              <!-- Must Traits -->
+              <div class="space-y-1.5">
+                <label for="must-trait-select" class="block text-xs font-bold text-amber-300">🎯 Tộc / Hệ Bắt Buộc</label>
+                <div class="flex gap-1.5">
+                  <select id="must-trait-select" onchange="updateMustTraitBreakpoints()"
+                    class="flex-1 bg-slate-900 border border-tft-border rounded-lg px-2 py-1.5 text-xs text-white focus:outline-none focus:border-amber-500"></select>
+                  <select id="must-trait-bp"
+                    class="w-16 bg-slate-900 border border-tft-border rounded-lg px-1.5 py-1.5 text-xs font-bold text-amber-300 focus:outline-none focus:border-amber-500"></select>
+                  <button type="button" onclick="addMustTrait()" class="px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-500/40 text-amber-200 text-xs font-bold transition">+</button>
+                </div>
+                <div id="must-trait-chips" class="flex flex-wrap gap-1.5"></div>
+              </div>
+
+              <!-- Emblems -->
+              <div class="space-y-1.5 pt-2 border-t border-tft-border/60">
+                <label for="emblem-select" class="block text-xs font-bold text-sky-300">🏅 Ấn Tộc / Hệ Đang Có</label>
+                <div class="flex gap-1.5">
+                  <select id="emblem-select"
+                    class="flex-1 bg-slate-900 border border-tft-border rounded-lg px-2 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500"></select>
+                  <button type="button" onclick="addEmblem()" class="px-2.5 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/35 border border-sky-500/40 text-sky-200 text-xs font-bold transition">+1 Ấn</button>
+                </div>
+                <p class="text-[10px] text-slate-400">* Mỗi Ấn cần 1 tướng chưa có tộc/hệ đó để trang bị.</p>
+                <div id="emblem-chips" class="flex flex-wrap gap-1.5"></div>
+              </div>
             </div>
           </div>
 
-          <!-- K/DA Star Level Controls -->
-          <div class="p-2.5 rounded-xl bg-amber-950/20 border border-amber-500/30 space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-bold text-amber-300">⭐ Cấp Sao Tộc K/DA</span>
-              <button type="button" onclick="resetKdaStars()" class="text-[11px] text-amber-200/80 hover:text-amber-200 transition">Đặt lại Auto</button>
+          <!-- Sub-Tab 2: Vai trò (Tank / Dmg / AD-AP) & Giá Vàng -->
+          <div id="filter-pane-roles" class="hidden space-y-2.5">
+            <!-- Tank, Damage & AD/AP Profile -->
+            <div class="grid grid-cols-2 gap-2 p-2.5 rounded-xl bg-slate-950/60 border border-tft-border">
+              <div>
+                <label for="filter-tank" class="block text-xs font-bold text-cyan-300 mb-1">🛡️ Tướng Tank</label>
+                <select id="filter-tank" onchange="onRoleFilterChange()" class="w-full bg-slate-900 border border-tft-border rounded-lg px-2 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-cyan-500">
+                  <option value="any">Bất kỳ</option>
+                  <option value="min:1">Tối thiểu 1 (≥1)</option>
+                  <option value="min:2">Tối thiểu 2 (≥2)</option>
+                  <option value="min:3">Tối thiểu 3 (≥3)</option>
+                  <option value="min:4">Tối thiểu 4 (≥4)</option>
+                  <option value="min:5">Tối thiểu 5 (≥5)</option>
+                  <option value="exact:1">Đúng 1 Tank (=1)</option>
+                  <option value="exact:2">Đúng 2 Tank (=2)</option>
+                  <option value="exact:3">Đúng 3 Tank (=3)</option>
+                  <option value="exact:4">Đúng 4 Tank (=4)</option>
+                  <option value="exact:5">Đúng 5 Tank (=5)</option>
+                </select>
+              </div>
+              <div>
+                <label for="filter-dmg" class="block text-xs font-bold text-orange-300 mb-1">⚔️ Tướng Dmg</label>
+                <select id="filter-dmg" onchange="onRoleFilterChange()" class="w-full bg-slate-900 border border-tft-border rounded-lg px-2 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-orange-500">
+                  <option value="any">Bất kỳ</option>
+                  <option value="min:1">Tối thiểu 1 (≥1)</option>
+                  <option value="min:2">Tối thiểu 2 (≥2)</option>
+                  <option value="min:3">Tối thiểu 3 (≥3)</option>
+                  <option value="min:4">Tối thiểu 4 (≥4)</option>
+                  <option value="min:5">Tối thiểu 5 (≥5)</option>
+                  <option value="exact:1">Đúng 1 Dmg (=1)</option>
+                  <option value="exact:2">Đúng 2 Dmg (=2)</option>
+                  <option value="exact:3">Đúng 3 Dmg (=3)</option>
+                  <option value="exact:4">Đúng 4 Dmg (=4)</option>
+                  <option value="exact:5">Đúng 5 Dmg (=5)</option>
+                </select>
+              </div>
+              <div class="col-span-2 pt-2 border-t border-tft-border/60">
+                <label for="filter-dmg-profile" class="block text-xs font-bold text-fuchsia-300 mb-1">⚡ Hướng Sát Thương Carry (AD / AP)</label>
+                <select id="filter-dmg-profile" onchange="onRoleFilterChange()" class="w-full bg-slate-900 border border-tft-border rounded-lg px-2 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-fuchsia-500">
+                  <option value="any">Tất cả (Vật lý / Phép thuật / Hỗn hợp)</option>
+                  <option value="ad">🗡️ Sát thương vật lý (Carry AD)</option>
+                  <option value="ap">🔮 Phép thuật (Carry AP)</option>
+                  <option value="hybrid">⚡ Hỗn hợp (Carry AD + AP)</option>
+                </select>
+              </div>
             </div>
-            <div class="flex items-center justify-between gap-2">
-              <label for="kda-target-mode" class="text-[11px] text-slate-300">Cách chọn mốc sao:</label>
-              <select id="kda-target-mode" onchange="setKdaTargetMode(this.value)"
-                class="bg-slate-900 border border-amber-500/40 rounded-lg px-2 py-1 text-[11px] font-semibold text-amber-200 focus:outline-none">
-                <option value="realistic">Thực tế (gần mốc 2★)</option>
-                <option value="optimistic">Lạc quan (mốc sao cao nhất)</option>
-              </select>
+
+            <!-- Allowed Costs -->
+            <div class="p-2.5 rounded-xl bg-slate-950/60 border border-tft-border space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <label class="text-xs font-bold text-slate-200">💰 Giá Vàng Cho Phép</label>
+                <span id="allowed-costs-summary" class="text-[10px] font-semibold text-slate-400">6/6 bậc</span>
+              </div>
+              <div id="filter-costs-container" class="grid grid-cols-6 gap-1.5"></div>
             </div>
-            <label class="flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer select-none">
-              <input id="kda-realistic-toggle" type="checkbox" checked onchange="toggleKdaRealistic(this.checked)"
-                class="rounded border-amber-500/50 bg-slate-900 text-amber-500 focus:ring-0" />
-              <span>Ưu tiên 3★ tướng 1–3v (4–7v tối đa 2★)</span>
-            </label>
-            <div id="kda-star-chips" class="flex flex-wrap gap-1.5 pt-0.5"></div>
           </div>
 
-          <!-- Must Include Champions -->
-          <div class="space-y-1.5">
-            <label class="block text-xs font-bold text-emerald-300">✅ Tướng Bắt Buộc Có</label>
-            <div class="relative">
-              <input id="include-search" type="text" autocomplete="off" placeholder="Tìm theo tên hoặc tộc/hệ (kể cả Collab)..."
-                oninput="renderChampPicker('include')" onfocus="renderChampPicker('include')"
-                class="w-full bg-slate-950 border border-tft-border rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500" />
-              <div id="include-dropdown" class="hidden absolute left-0 right-0 top-full mt-1 max-h-48 overflow-y-auto rounded-xl bg-slate-900 border border-tft-border shadow-2xl z-30"></div>
+          <!-- Sub-Tab 3: K/DA Star Level Controls -->
+          <div id="filter-pane-kda" class="hidden">
+            <div class="p-2.5 rounded-xl bg-amber-950/20 border border-amber-500/30 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-amber-300">⭐ Cấp Sao Tộc K/DA</span>
+                <button type="button" onclick="resetKdaStars()" class="text-[11px] text-amber-200/80 hover:text-amber-200 transition">Đặt lại Auto</button>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <label for="kda-target-mode" class="text-[11px] text-slate-300">Cách chọn mốc sao:</label>
+                <select id="kda-target-mode" onchange="setKdaTargetMode(this.value)"
+                  class="bg-slate-900 border border-amber-500/40 rounded-lg px-2 py-1 text-[11px] font-semibold text-amber-200 focus:outline-none">
+                  <option value="realistic">Thực tế (gần mốc 2★)</option>
+                  <option value="optimistic">Lạc quan (mốc sao cao nhất)</option>
+                </select>
+              </div>
+              <label class="flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer select-none">
+                <input id="kda-realistic-toggle" type="checkbox" checked onchange="toggleKdaRealistic(this.checked)"
+                  class="rounded border-amber-500/50 bg-slate-900 text-amber-500 focus:ring-0" />
+                <span>Ưu tiên 3★ tướng 1–3v (4–7v tối đa 2★)</span>
+              </label>
+              <div id="kda-star-chips" class="flex flex-wrap gap-1.5 pt-0.5"></div>
             </div>
-            <div id="include-chips" class="flex flex-wrap gap-1.5"></div>
-          </div>
-
-          <!-- Exclude Champions -->
-          <div class="space-y-1.5">
-            <label class="block text-xs font-bold text-rose-300">⛔ Tướng Loại Trừ</label>
-            <div class="relative">
-              <input id="exclude-search" type="text" autocomplete="off" placeholder="Tìm tướng muốn bỏ qua..."
-                oninput="renderChampPicker('exclude')" onfocus="renderChampPicker('exclude')"
-                class="w-full bg-slate-950 border border-tft-border rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-rose-500" />
-              <div id="exclude-dropdown" class="hidden absolute left-0 right-0 top-full mt-1 max-h-48 overflow-y-auto rounded-xl bg-slate-900 border border-tft-border shadow-2xl z-30"></div>
-            </div>
-            <div id="exclude-chips" class="flex flex-wrap gap-1.5"></div>
-          </div>
-
-          <!-- Must Traits -->
-          <div class="space-y-1.5">
-            <label class="block text-xs font-bold text-amber-300">🎯 Tộc / Hệ Bắt Buộc</label>
-            <div class="flex gap-1.5">
-              <select id="must-trait-select" onchange="updateMustTraitBreakpoints()"
-                class="flex-1 bg-slate-950 border border-tft-border rounded-xl px-2.5 py-2 text-xs text-white focus:outline-none focus:border-amber-500"></select>
-              <select id="must-trait-bp"
-                class="w-20 bg-slate-950 border border-tft-border rounded-xl px-2 py-2 text-xs font-bold text-amber-300 focus:outline-none focus:border-amber-500"></select>
-              <button type="button" onclick="addMustTrait()" class="px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-500/40 text-amber-200 text-xs font-bold transition">+</button>
-            </div>
-            <div id="must-trait-chips" class="flex flex-wrap gap-1.5"></div>
-          </div>
-
-          <!-- Emblems -->
-          <div class="space-y-1.5">
-            <label class="block text-xs font-bold text-sky-300">🏅 Ấn Tộc / Hệ Đang Có</label>
-            <div class="flex gap-1.5">
-              <select id="emblem-select"
-                class="flex-1 bg-slate-950 border border-tft-border rounded-xl px-2.5 py-2 text-xs text-white focus:outline-none focus:border-sky-500"></select>
-              <button type="button" onclick="addEmblem()" class="px-3 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/35 border border-sky-500/40 text-sky-200 text-xs font-bold transition">+1 Ấn</button>
-            </div>
-            <p class="text-[10px] text-slate-400">* Mỗi Ấn yêu cầu đội hình có tướng chưa sở hữu tộc/hệ đó để trang bị.</p>
-            <div id="emblem-chips" class="flex flex-wrap gap-1.5"></div>
-          </div>
-
-          <!-- Allowed Costs -->
-          <div class="space-y-1.5">
-            <label class="block text-xs font-bold text-slate-300">💰 Giá Vàng Cho Phép</label>
-            <div id="filter-costs-container" class="grid grid-cols-6 gap-1.5"></div>
           </div>
 
           <!-- Auto-Solve Hint & Manual Refresh -->
-          <div class="flex items-center justify-between gap-2 pt-1 border-t border-tft-border/70">
+          <div class="flex items-center justify-between gap-2 pt-2 border-t border-tft-border/70">
             <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-300 cursor-pointer select-none">
               <input id="toggle-auto-solve" type="checkbox" checked onchange="setAutoSolve(this.checked)"
                 class="rounded border-amber-500/50 bg-slate-900 text-amber-500 focus:ring-0" />
@@ -709,12 +749,12 @@
       <!-- Right Column: Meta Strip & Results -->
       <div class="lg:col-span-8 min-w-0 space-y-3">
         <!-- Meta Core -> Perfect Synergies Strip -->
-        <div class="rounded-2xl bg-gradient-to-r from-amber-950/35 via-tft-panel to-rose-950/25 border border-amber-500/35 p-3 space-y-2.5">
+        <div class="rounded-2xl bg-gradient-to-r from-amber-950/35 via-tft-panel to-rose-950/25 border border-amber-500/35 p-2.5 sm:p-3 space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2 flex-wrap">
+            <div class="flex items-center gap-1.5 flex-wrap">
               <span class="px-2 py-0.5 rounded-md bg-amber-500/20 border border-amber-400/40 text-amber-200 text-[11px] font-extrabold">🔥 BÀI META &amp; 🦸 LÕI ANH HÙNG</span>
-              <span class="text-xs text-slate-200 font-semibold">Lọc Tier S/A/B/C &amp; Lõi Anh Hùng → 0 Dư</span>
               <span id="meta-patch-badge" class="px-1.5 py-0.5 rounded bg-slate-800/90 border border-tft-border text-[10px] font-bold text-emerald-300">Patch 19.1c</span>
+              <span class="hidden sm:inline text-[11px] text-slate-400">Chọn bài mẫu → tự xoay tròn hệ 0 Dư</span>
             </div>
             <div class="flex items-center gap-1.5">
               <button id="btn-clear-meta" type="button" onclick="clearMetaPreset()"
@@ -730,23 +770,23 @@
 
           <div id="meta-bar-body" class="space-y-2">
             <div id="meta-tier-filter-bar" class="flex flex-wrap items-center gap-1.5"></div>
-            <div id="meta-preset-chips" class="flex flex-wrap gap-1.5"></div>
+            <div id="meta-preset-chips" class="flex flex-wrap gap-1.5 max-h-[116px] overflow-y-auto pr-1"></div>
             <div id="meta-active-detail" class="hidden pt-2 border-t border-tft-border/70 text-[11px] text-slate-300 space-y-1.5"></div>
           </div>
         </div>
 
-        <!-- Status & Sort Bar -->
-        <div class="rounded-2xl bg-tft-panel border border-tft-border p-3 space-y-2.5">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <!-- Unified Status, Sort & Augment Objective Bar -->
+        <div class="rounded-2xl bg-tft-panel border border-tft-border p-2.5 sm:p-3 space-y-2">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
             <div id="solver-status" class="text-xs sm:text-sm text-slate-300 flex items-center gap-2 flex-wrap">
               Đang khởi tạo bộ tìm kiếm tự động...
             </div>
-            <div class="text-[11px] text-slate-400">
-              Click thẻ tướng để ghim / loại / xem điều kiện mở khóa.
+            <div class="text-[11px] text-slate-400 shrink-0">
+              Click thẻ tướng để ghim / loại / xem mở khóa.
             </div>
           </div>
 
-          <!-- Prominent Sort & Augment Objective Bar (100% 0 Dư) -->
+          <!-- Sort & 1-Click Augment Objective Controls (100% 0 Dư) -->
           <div class="pt-2 border-t border-tft-border/70 space-y-2">
             <div class="flex flex-wrap items-center gap-2">
               <span class="text-xs font-bold text-amber-300 shrink-0">↕️ Sắp xếp:</span>
@@ -828,9 +868,9 @@
     <!-- ===================== TAB 2: TEAM BUILDER (4x7 HEX BOARD) ===================== -->
     <section id="tab-builder" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
 
-      <!-- Left: 4x7 Hex Board & Traits -->
+      <!-- Left: 4x7 Hex Board & Analysis -->
       <div class="lg:col-span-7 min-w-0 space-y-3">
-        <div class="rounded-2xl bg-tft-panel border border-tft-border p-3 space-y-3">
+        <div class="rounded-2xl bg-tft-panel border border-tft-border p-3 space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-tft-border">
             <div>
               <h2 class="text-sm font-extrabold text-white flex items-center gap-1.5">
@@ -847,8 +887,8 @@
             </div>
           </div>
 
-          <!-- Hero Augment Quick Bar on Team Builder -->
-          <div id="builder-hero-aug-bar" class="rounded-xl bg-violet-950/30 border border-violet-500/35 p-2.5 space-y-1.5"></div>
+          <!-- Compact Hero Augment Quick Strip on Team Builder -->
+          <div id="builder-hero-aug-bar" class="rounded-xl bg-violet-950/30 border border-violet-500/35 px-2.5 py-2 space-y-1.5"></div>
 
           <!-- Front/Back Legend -->
           <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
@@ -872,23 +912,26 @@
             </div>
           </div>
 
-          <!-- Sona Auto Band Suggestions -->
-          <div id="builder-sona-box" class="hidden p-2.5 rounded-xl bg-amber-950/25 border border-amber-500/35 space-y-1.5">
-            <div class="text-xs font-bold text-amber-300">🎵 Gợi Ý Ban Nhạc Cho Sona (Chọn 1 tộc):</div>
-            <div id="builder-sona-options" class="flex flex-wrap gap-1.5"></div>
+          <!-- Grouped Team Analysis Box: Sona + Traits + Utility + Unlocks -->
+          <div class="rounded-xl bg-slate-950/55 border border-tft-border/80 p-2.5 space-y-2.5">
+            <!-- Sona Auto Band Suggestions -->
+            <div id="builder-sona-box" class="hidden p-2 rounded-lg bg-amber-950/25 border border-amber-500/35 space-y-1.5">
+              <div class="text-xs font-bold text-amber-300">🎵 Gợi Ý Ban Nhạc Cho Sona (Chọn 1 tộc):</div>
+              <div id="builder-sona-options" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <!-- Active & Wasted Traits -->
+            <div class="space-y-1.5">
+              <div class="text-xs font-bold text-slate-300">📊 Tộc / Hệ hiện tại:</div>
+              <div id="builder-traits" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <!-- Team Utility Check (Sunder / Shred / Wound) -->
+            <div id="builder-utility-panel" class="hidden pt-2 border-t border-tft-border/70 space-y-2"></div>
+
+            <!-- Unlock Feasibility Checklist for Units on Hex Board -->
+            <div id="builder-unlock-guide" class="hidden pt-2 border-t border-tft-border/70 space-y-1.5"></div>
           </div>
-
-          <!-- Active & Wasted Traits -->
-          <div class="space-y-1.5">
-            <div class="text-xs font-bold text-slate-300">Tộc / Hệ hiện tại:</div>
-            <div id="builder-traits" class="flex flex-wrap gap-1.5"></div>
-          </div>
-
-          <!-- Team Utility Check (Sunder / Shred / Wound) -->
-          <div id="builder-utility-panel" class="hidden pt-2 border-t border-tft-border/70 space-y-2"></div>
-
-          <!-- Unlock Feasibility Checklist for Units on Hex Board -->
-          <div id="builder-unlock-guide" class="hidden pt-2 border-t border-tft-border/70 space-y-1.5"></div>
         </div>
 
         <!-- Smart Next-Champion Suggestions -->
@@ -907,12 +950,14 @@
           <span class="text-xs font-extrabold text-white">📦 Kho Tướng (94 biến thể)</span>
           <span class="text-[11px] text-slate-400">Kéo thả lên bàn hoặc click</span>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <input id="builder-search" type="text" oninput="onBuilderSearchInput()" placeholder="Tìm tướng hoặc tộc/hệ..."
-            class="flex-1 min-w-[140px] bg-slate-950 border border-tft-border rounded-xl px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
-          <div id="builder-role-filters" class="flex items-center gap-1"></div>
+        <div class="p-2 rounded-xl bg-slate-950/60 border border-tft-border/80 space-y-2">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <input id="builder-search" type="text" oninput="onBuilderSearchInput()" placeholder="Tìm tướng hoặc tộc/hệ..."
+              class="flex-1 min-w-[140px] bg-slate-900 border border-tft-border rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
+            <div id="builder-role-filters" class="flex items-center gap-1"></div>
+          </div>
+          <div id="builder-cost-filters" class="flex flex-wrap gap-1"></div>
         </div>
-        <div id="builder-cost-filters" class="flex flex-wrap gap-1"></div>
         <div id="builder-pool" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-1.5 max-h-[540px] overflow-y-auto pr-1"></div>
       </div>
     </section>
@@ -1689,6 +1734,7 @@
       resultsStale: false,
       lastSearchComplete: false,
       activeTab: 'solver',
+      activeFilterTab: 'champs',
       renderedCount: 0,
       builderIds: new Set(),
       builderPos: new Map(),
@@ -2340,6 +2386,7 @@
           if (unlockSel) unlockSel.value = savedUnlockMode;
         }
       } catch (e) {}
+      updateMatchStatusPills();
     }
 
     function saveCollabState() {
@@ -3120,30 +3167,30 @@
       if (!box) return;
       const activeHero = getActiveHeroAugment();
       box.innerHTML = `
-        <div class="flex flex-wrap items-center justify-between gap-1.5">
-          <span class="text-[11px] font-extrabold text-violet-200">🦸 Xếp theo Lõi Anh Hùng (Set 19):</span>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[11px] font-extrabold text-violet-200 shrink-0">🦸 Lõi Anh Hùng:</span>
+          <div class="flex flex-wrap items-center gap-1 flex-1 min-w-0">
+            ${HERO_AUGMENTS.map(ha => {
+              const isAct = activeHero && activeHero.id === ha.id;
+              const c = CHAMP_BY_NAME.get(ha.champ);
+              return `
+                <button type="button" onclick="selectHeroAugment('${escapeAttr(ha.id)}', true)"
+                  title="${escapeAttr(`${ha.name} (${ha.enName}) — ${ha.roleLabel}`)}"
+                  class="inline-flex items-center gap-1 pl-0.5 pr-2 py-0.5 rounded-lg border text-[10px] font-bold transition ${isAct ? 'bg-violet-500/35 border-violet-300 text-white shadow-sm' : 'bg-slate-900/90 border-tft-border text-slate-300 hover:border-violet-400/60 hover:text-white'}">
+                  ${c ? renderChampAvatar(c, 'w-4 h-4', 'rounded', 'border', 'text-[7px]') : ''}
+                  <span>${escapeHtml(ha.champ)}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
           ${activeHero ? `
-            <div class="flex items-center gap-1.5">
+            <div class="flex items-center gap-1 shrink-0">
               <button type="button" onclick="findSolverForActiveHero()"
                 class="px-2 py-0.5 rounded-md bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/50 text-amber-200 text-[10px] font-bold transition">🔍 Tìm bài 0 dư</button>
               <button type="button" onclick="clearHeroAugment(true)"
                 class="px-2 py-0.5 rounded-md bg-rose-600/20 hover:bg-rose-600/35 border border-rose-500/40 text-rose-200 text-[10px] font-bold transition">✕ Tắt</button>
             </div>
-          ` : `<span class="text-[10px] text-slate-400">Chọn lõi để tự đổi Carry &amp; xếp đúng vị trí</span>`}
-        </div>
-        <div class="flex flex-wrap gap-1">
-          ${HERO_AUGMENTS.map(ha => {
-            const isAct = activeHero && activeHero.id === ha.id;
-            const c = CHAMP_BY_NAME.get(ha.champ);
-            return `
-              <button type="button" onclick="selectHeroAugment('${escapeAttr(ha.id)}', true)"
-                title="${escapeAttr(`${ha.name} (${ha.enName}) — ${ha.roleLabel}`)}"
-                class="inline-flex items-center gap-1 pl-0.5 pr-2 py-0.5 rounded-lg border text-[10px] font-bold transition ${isAct ? 'bg-violet-500/35 border-violet-300 text-white' : 'bg-slate-900/90 border-tft-border text-slate-300 hover:border-violet-400/60 hover:text-white'}">
-                ${c ? renderChampAvatar(c, 'w-4 h-4', 'rounded', 'border', 'text-[7px]') : ''}
-                <span>${escapeHtml(ha.champ)}</span>
-              </button>
-            `;
-          }).join('')}
+          ` : ''}
         </div>
         ${activeHero ? `
           <div class="pt-1.5 border-t border-violet-500/25 text-[11px] space-y-0.5">
@@ -4170,6 +4217,7 @@
       if (tankEl) tankEl.value = snap.tank;
       const dmgEl = document.getElementById('filter-dmg');
       if (dmgEl) dmgEl.value = snap.dmg;
+      updateFilterSubtabBadges();
       return true;
     }
 
@@ -4205,6 +4253,7 @@
         if (tankEl) tankEl.value = 'any';
         const dmgEl = document.getElementById('filter-dmg');
         if (dmgEl) dmgEl.value = 'any';
+        updateFilterSubtabBadges();
         filtersChanged = true;
       } else if (state.activeAugmentPreset === 'trait_tracker') {
         filtersChanged = restorePreTrackerConfigIfNeeded();
@@ -5725,9 +5774,148 @@
     // =========================================================================
     // 6. RENDER GIAO DIỆN COLLAB, BỘ LỌC & KẾT QUẢ (CHUNKED 60FPS)
     // =========================================================================
+    function updateMatchStatusPills() {
+      const sonaPill = document.getElementById('sona-status-pill');
+      if (sonaPill) {
+        if (state.sonaBand === 'AUTO') {
+          sonaPill.textContent = '🎵 Sona: Auto';
+          sonaPill.className = 'px-2 py-0.5 rounded-md bg-slate-900/85 border border-amber-500/30 text-[10px] font-bold text-amber-200/90';
+        } else {
+          sonaPill.textContent = `🎵 Sona: ${state.sonaBand}`;
+          sonaPill.className = 'px-2 py-0.5 rounded-md bg-amber-500/25 border border-amber-400/60 text-[10px] font-extrabold text-amber-100';
+        }
+      }
+      const akaliPill = document.getElementById('akali-status-pill');
+      if (akaliPill) {
+        if (state.akaliBand === 'AUTO') {
+          akaliPill.textContent = '🎸 Akali: Auto';
+          akaliPill.className = 'px-2 py-0.5 rounded-md bg-slate-900/85 border border-fuchsia-500/30 text-[10px] font-bold text-fuchsia-200/90';
+        } else {
+          akaliPill.textContent = `🎸 Akali: ${state.akaliBand}`;
+          akaliPill.className = 'px-2 py-0.5 rounded-md bg-fuchsia-500/25 border border-fuchsia-400/60 text-[10px] font-extrabold text-fuchsia-100';
+        }
+      }
+    }
+
+    function switchFilterSubtab(tab) {
+      if (tab !== 'champs' && tab !== 'roles' && tab !== 'kda') return;
+      state.activeFilterTab = tab;
+      const tabs = ['champs', 'roles', 'kda'];
+      tabs.forEach(t => {
+        const pane = document.getElementById(`filter-pane-${t}`);
+        const btn = document.getElementById(`ftab-btn-${t}`);
+        const isAct = t === tab;
+        if (pane) pane.classList.toggle('hidden', !isAct);
+        if (btn) {
+          btn.className = isAct
+            ? 'px-1.5 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap transition flex items-center justify-center gap-1 bg-amber-500 text-slate-950 shadow'
+            : 'px-1.5 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap transition flex items-center justify-center gap-1 text-slate-300 hover:text-white hover:bg-slate-800/70';
+        }
+      });
+      updateFilterSubtabBadges();
+    }
+
+    function onRoleFilterChange() {
+      updateFilterSubtabBadges();
+      scheduleAutoSolve(120);
+    }
+
+    function formatRoleFilterShort(val) {
+      if (!val || val === 'any') return '';
+      const [mode, num] = val.split(':');
+      return mode === 'exact' ? `=${num}` : `≥${num}`;
+    }
+
+    function updateFilterSubtabBadges() {
+      const tankVal = document.getElementById('filter-tank')?.value || 'any';
+      const dmgVal = document.getElementById('filter-dmg')?.value || 'any';
+      const dmgProfVal = document.getElementById('filter-dmg-profile')?.value || 'any';
+
+      const emblemTotal = Object.values(state.emblems).reduce((a, b) => a + b, 0);
+      const champsCount = state.includeIds.size + state.excludeIds.size + Object.keys(state.mustTraits).length + emblemTotal;
+      const costsFiltered = state.allowedCosts.size < ALL_COSTS.length;
+      const rolesCount = (tankVal !== 'any' ? 1 : 0) + (dmgVal !== 'any' ? 1 : 0) + (dmgProfVal !== 'any' ? 1 : 0) + (costsFiltered ? 1 : 0);
+      const kdaPinned = Object.keys(state.kdaStars).length;
+      const kdaCount = kdaPinned + (state.kdaTargetMode !== 'realistic' ? 1 : 0) + (!state.kdaMaxHighCost2 ? 1 : 0);
+
+      const badgeMap = { champs: champsCount, roles: rolesCount, kda: kdaCount };
+      ['champs', 'roles', 'kda'].forEach(t => {
+        const b = document.getElementById(`ftab-badge-${t}`);
+        if (!b) return;
+        const cnt = badgeMap[t];
+        const isAct = state.activeFilterTab === t;
+        if (cnt > 0) {
+          b.textContent = String(cnt);
+          b.className = isAct
+            ? 'px-1.5 py-0.2 rounded-full text-[9px] font-black leading-tight bg-slate-950/25 text-slate-950'
+            : 'px-1.5 py-0.2 rounded-full text-[9px] font-black leading-tight bg-amber-500/25 text-amber-200 border border-amber-400/40';
+        } else {
+          b.className = 'hidden';
+        }
+      });
+
+      const costsSumEl = document.getElementById('allowed-costs-summary');
+      if (costsSumEl) {
+        if (!costsFiltered) {
+          costsSumEl.textContent = `${ALL_COSTS.length}/${ALL_COSTS.length} bậc`;
+          costsSumEl.className = 'text-[10px] font-semibold text-slate-400';
+        } else {
+          const sorted = [...state.allowedCosts].sort((a, b) => a - b);
+          costsSumEl.textContent = `Chỉ ${sorted.join(', ')}v`;
+          costsSumEl.className = 'text-[10px] font-bold text-amber-300';
+        }
+      }
+
+      const sumBox = document.getElementById('active-filters-summary');
+      if (!sumBox) return;
+      const pills = [];
+
+      if (state.activeFilterTab !== 'champs') {
+        if (state.includeIds.size > 0) pills.push({ tab: 'champs', text: `✅ +${state.includeIds.size} tướng`, cls: 'bg-emerald-500/15 border-emerald-500/40 text-emerald-200' });
+        if (state.excludeIds.size > 0) pills.push({ tab: 'champs', text: `⛔ -${state.excludeIds.size} loại`, cls: 'bg-rose-500/15 border-rose-500/40 text-rose-200' });
+        const mtLen = Object.keys(state.mustTraits).length;
+        if (mtLen > 0) pills.push({ tab: 'champs', text: `🎯 ${mtLen} hệ`, cls: 'bg-amber-500/15 border-amber-500/40 text-amber-200' });
+        if (emblemTotal > 0) pills.push({ tab: 'champs', text: `🏅 +${emblemTotal} Ấn`, cls: 'bg-sky-500/15 border-sky-500/40 text-sky-200' });
+      }
+
+      if (state.activeFilterTab !== 'roles') {
+        if (tankVal !== 'any') pills.push({ tab: 'roles', text: `🛡️ Tank ${formatRoleFilterShort(tankVal)}`, cls: 'bg-cyan-500/15 border-cyan-500/40 text-cyan-200' });
+        if (dmgVal !== 'any') pills.push({ tab: 'roles', text: `⚔️ Dmg ${formatRoleFilterShort(dmgVal)}`, cls: 'bg-orange-500/15 border-orange-500/40 text-orange-200' });
+        if (dmgProfVal !== 'any') {
+          const profLabel = dmgProfVal === 'ad' ? '🗡️ Carry AD' : (dmgProfVal === 'ap' ? '🔮 Carry AP' : '⚡ Hỗn hợp');
+          pills.push({ tab: 'roles', text: profLabel, cls: 'bg-fuchsia-500/15 border-fuchsia-500/40 text-fuchsia-200' });
+        }
+        if (costsFiltered) {
+          const sorted = [...state.allowedCosts].sort((a, b) => a - b);
+          pills.push({ tab: 'roles', text: `💰 ${sorted.join(',')}v`, cls: 'bg-amber-500/15 border-amber-500/40 text-amber-200' });
+        }
+      }
+
+      if (state.activeFilterTab !== 'kda') {
+        if (kdaPinned > 0) pills.push({ tab: 'kda', text: `⭐ K/DA (${kdaPinned} ghim)`, cls: 'bg-amber-500/20 border-amber-400/50 text-amber-200' });
+        else if (kdaCount > 0) pills.push({ tab: 'kda', text: '⭐ K/DA tùy chỉnh', cls: 'bg-amber-500/15 border-amber-500/40 text-amber-200' });
+      }
+
+      if (pills.length === 0) {
+        sumBox.classList.add('hidden');
+        sumBox.classList.remove('flex');
+        sumBox.innerHTML = '';
+      } else {
+        sumBox.classList.remove('hidden');
+        sumBox.classList.add('flex');
+        sumBox.innerHTML = `<span class="text-[10px] font-semibold text-slate-400 mr-0.5">Đang lọc:</span>` + pills.map(p => `
+          <button type="button" onclick="switchFilterSubtab('${p.tab}')" title="Bấm để mở tab bộ lọc này"
+            class="px-1.5 py-0.5 rounded-md border text-[10px] font-bold transition hover:brightness-125 ${p.cls}">
+            ${p.text}
+          </button>
+        `).join('');
+      }
+    }
+
     function setSonaBand(val) {
       state.sonaBand = val;
       try { localStorage.setItem('tft19_sona_band', val); } catch (e) {}
+      updateMatchStatusPills();
       reevaluateResults(true);
       renderBuilderIfVisible();
       scheduleAutoSolve(180);
@@ -5768,6 +5956,7 @@
         }
       }
 
+      updateMatchStatusPills();
       renderFilterChampChips();
       renderBuilderIfVisible();
       scheduleAutoSolve(150);
@@ -6101,11 +6290,13 @@
           const akSel = document.getElementById('akali-band-select');
           if (akSel) akSel.value = 'K/DA';
           try { localStorage.setItem('tft19_akali_band', 'K/DA'); } catch (e) {}
+          updateMatchStatusPills();
         } else if (id === AKALI_TD_ID && state.akaliBand === 'K/DA') {
           state.akaliBand = 'True Damage';
           const akSel = document.getElementById('akali-band-select');
           if (akSel) akSel.value = 'True Damage';
           try { localStorage.setItem('tft19_akali_band', 'True Damage'); } catch (e) {}
+          updateMatchStatusPills();
         }
         state.excludeIds.delete(id);
         state.includeIds.add(id);
@@ -6151,6 +6342,7 @@
           </span>
         `;
       }).join('');
+      updateFilterSubtabBadges();
     }
 
     function initTraitSelects() {
@@ -6192,6 +6384,7 @@
           <button type="button" data-val="${escapeAttr(tr)}" onclick="removeMustTrait(this.dataset.val)" class="text-amber-300 hover:text-white ml-0.5">✕</button>
         </span>
       `).join('');
+      updateFilterSubtabBadges();
     }
 
     function addEmblemByName(tr) {
@@ -6229,6 +6422,7 @@
           <button type="button" data-val="${escapeAttr(tr)}" onclick="removeEmblem(this.dataset.val)" class="text-sky-300 hover:text-white ml-0.5">✕</button>
         </span>
       `).join('');
+      updateFilterSubtabBadges();
     }
 
     function toggleAllowedCost(cost) {
@@ -6257,6 +6451,7 @@
           </button>
         `;
       }).join('');
+      updateFilterSubtabBadges();
     }
 
     function cycleKdaStar(id) {
@@ -6278,6 +6473,7 @@
       if (mode !== 'realistic' && mode !== 'optimistic') return;
       state.kdaTargetMode = mode;
       saveKdaState();
+      updateFilterSubtabBadges();
       reevaluateResults(false);
       renderBuilderIfVisible();
       if (!state.lastSearchComplete) scheduleAutoSolve(200, false);
@@ -6287,6 +6483,7 @@
     function toggleKdaRealistic(checked) {
       state.kdaMaxHighCost2 = !!checked;
       saveKdaState();
+      updateFilterSubtabBadges();
       reevaluateResults(true);
       renderBuilderIfVisible();
       scheduleAutoSolve(200);
@@ -6324,6 +6521,7 @@
           </button>
         `;
       }).join('');
+      updateFilterSubtabBadges();
     }
 
     function toggleChampRole(id) {
@@ -6387,6 +6585,7 @@
       renderMustTraitChips();
       renderEmblemChips();
       renderCostFilterButtons();
+      updateFilterSubtabBadges();
       reevaluateResults(true);
       renderBuilderIfVisible();
       scheduleAutoSolve(100);
@@ -7695,6 +7894,8 @@
       renderFilterChampChips();
       renderMustTraitChips();
       renderEmblemChips();
+      updateMatchStatusPills();
+      switchFilterSubtab('champs');
       renderBuilderRoleFilters();
       renderBuilderCostFilters();
       renderBuilderIfVisible();
